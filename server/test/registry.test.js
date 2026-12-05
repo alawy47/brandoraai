@@ -262,3 +262,17 @@ test('cleanSymbolPath removes stray shapes outside the main cluster and keeps ho
   assert.ok(!r.d.includes('M 50 950'));
   assert.deepEqual(cleanSymbolPath(main, '0 0 1024 1024').removed, 0);
 });
+
+test('symbol: a variation refused by a safety filter is drawn again from the base prompt', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  const { ProviderError } = await import('../core/http.js');
+  const registry = { run: async (task, input) => {
+    if (task === 'image') {
+      if (input.prompt.includes('Alternative')) throw new ProviderError('cloudflare: 400 Input prompt contains NSFW content.', { status: 400 });
+      return { provider: 'cloudflare', image: { b64: 'QQ==', mime: 'image/jpeg' } };
+    }
+    return { provider: 'potrace', d: 'M 100 100 L 400 100 L 400 400 L 100 400 Z', viewBox: '0 0 1024 1024' };
+  } };
+  const r = await createHandlers(registry).symbol({ input: { name: 'Dar Qahwa', category: 'coffee' }, idea: 'two arches forming a coffee bean', count: 4 });
+  assert.equal(r.options.length, 4);
+});

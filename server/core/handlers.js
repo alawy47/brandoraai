@@ -62,9 +62,12 @@ export function createHandlers(registry) {
       if (!input?.name || !idea) throw new InputError('Describe the symbol you want.');
       const n = Math.max(1, Math.min(4, Number(count) || 1));
       const base = symbolPrompt({ input, idea: String(idea).slice(0, 300), direction });
-      const variants = [' ', ' Variation: a bolder, more compact silhouette.', ' Variation: built from simple geometric shapes.', ' Variation: an elegant outline style with even strokes.'];
+      // Image models return a different drawing on each call, so the variations only nudge the style. Safety filters
+      // (Cloudflare's in particular) sometimes refuse a harmless variation; that option is then drawn from the base prompt.
+      const variants = ['', ' Alternative design with a different composition.', ' Alternative design using simpler shapes.', ' Alternative design with thinner, even lines.'];
+      const draw = async (prompt) => registry.run('image', { prompt, size: '1024x1024' });
       const one = async (i) => {
-        const img = await registry.run('image', { prompt: base + variants[i], size: '1024x1024' });
+        const img = await draw(base + variants[i]).catch((e) => (i ? draw(base) : Promise.reject(e)));
         const vec = await registry.run('vector', { b64: img.image.b64, mime: img.image.mime }, { cacheable: true });
         const clean = cleanSymbolPath(vec.d, vec.viewBox);
         return { option: { d: clean.d, viewBox: clean.viewBox }, providers: { image: img.provider, vector: vec.provider } };
