@@ -264,11 +264,12 @@ test('cleanSymbolPath removes stray shapes outside the main cluster and keeps ho
 });
 
 test('symbol: a variation refused by a safety filter is drawn again from the base prompt', async () => {
+  let refusals = 0;
   const { createHandlers } = await import('../core/handlers.js');
   const { ProviderError } = await import('../core/http.js');
   const registry = { run: async (task, input) => {
     if (task === 'image') {
-      if (input.prompt.includes('Alternative')) throw new ProviderError('cloudflare: 400 Input prompt contains NSFW content.', { status: 400 });
+      if (input.prompt.includes('Alternative') || (refusals++ < 2)) throw new ProviderError('cloudflare: 400 Input prompt contains NSFW content.', { status: 400 });
       return { provider: 'cloudflare', image: { b64: 'QQ==', mime: 'image/jpeg' } };
     }
     return { provider: 'potrace', d: 'M 100 100 L 400 100 L 400 400 L 100 400 Z', viewBox: '0 0 1024 1024' };

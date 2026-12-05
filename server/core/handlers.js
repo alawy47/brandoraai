@@ -67,7 +67,8 @@ export function createHandlers(registry) {
       const variants = ['', ' Alternative design with a different composition.', ' Alternative design using simpler shapes.', ' Alternative design with thinner, even lines.'];
       const draw = async (prompt) => registry.run('image', { prompt, size: '1024x1024' });
       const one = async (i) => {
-        const img = await draw(base + variants[i]).catch((e) => (i ? draw(base) : Promise.reject(e)));
+        // Filters are not fully consistent: the same prompt can pass on a second try.
+        const img = await draw(base + variants[i]).catch(() => draw(base)).catch(() => draw(base));
         const vec = await registry.run('vector', { b64: img.image.b64, mime: img.image.mime }, { cacheable: true });
         const clean = cleanSymbolPath(vec.d, vec.viewBox);
         return { option: { d: clean.d, viewBox: clean.viewBox }, providers: { image: img.provider, vector: vec.provider } };
