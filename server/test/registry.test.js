@@ -200,3 +200,11 @@ test('an exhausted image quota skips that task only, not the provider\'s other t
   assert.equal(imageCalls, 1, 'Gemini image was skipped the second time');
   assert.equal((await r.run('text', {})).provider, 'gemini', 'Gemini text still works');
 });
+
+test('the symbol prompt never contains the brand name, so image models do not write it into the picture', async () => {
+  const { symbolPrompt } = await import('../lib/prompts.js');
+  const p = symbolPrompt({ input: { name: 'Dar Qahwa', category: 'coffee' }, idea: 'an arch doorway with a coffee bean inside', direction: 'minimal' });
+  assert.doesNotMatch(p, /Dar Qahwa/);
+  assert.match(p, /arch doorway with a coffee bean/);
+  assert.match(p, /no letters, words/);
+});

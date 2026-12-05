@@ -62,5 +62,12 @@ const SCENES = {
 export const mockupPrompt = ({ input, scene, palette, tagline }) =>
   `Create a photorealistic brand mockup: ${SCENES[scene] || SCENES.storefront}. Use the attached logo exactly as provided: do not redraw, restyle or misspell it, and keep its proportions. Brand: ${input.name}. Colour palette: ${palette}. ${tagline ? `Tagline: "${tagline}".` : ''} Natural light, realistic materials and shadows, professional product photography, no extra text.`;
 
-export const symbolPrompt = ({ input, idea, direction }) =>
-  `A single flat logo symbol for a brand called "${input.name}" (${CATEGORIES.find((c) => c.id === input.category)?.en}). Idea: ${idea}. Style: ${direction || 'minimal geometric'}. Solid black shape on a plain white background, centred, no text, no letters, no gradients, no shadows, no outlines of a frame, bold simple forms that work at 16 pixels. Vector style.`;
+// The brand name is left out on purpose: image models (FLUX in particular) tend to write any name they are given
+// into the picture, even when told not to. The app sets the name next to the symbol itself.
+export const symbolPrompt = ({ input, idea, direction }) => {
+  const cat = CATEGORIES.find((c) => c.id === input.category)?.en?.toLowerCase() || 'modern';
+  return `A minimal flat pictogram icon of ${idea}, ${direction || 'minimal geometric'} style, for a ${cat} brand. `
+    + 'One solid black silhouette centred on a pure white background, like an app icon glyph or a signage pictogram. '
+    + 'Wordless image: only the shape, with no letters, words, numbers, captions, labels, logotype or signature anywhere. '
+    + 'Bold simple geometry that reads at 16 pixels, even line weight, no gradients, no shadows, no border or frame.';
+};
