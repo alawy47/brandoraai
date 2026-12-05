@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { PackageOpen, Pencil } from 'lucide-react';
+import { PackageOpen, Pencil, Sparkles } from 'lucide-react';
 import ScaledFrame from '../../components/social/ScaledFrame';
 import Button from '../../components/ui/Button';
 import Segmented from '../../components/ui/Segmented';
@@ -10,6 +10,9 @@ import { slugify } from '../../lib/generator';
 import { templateDefaults } from '../../lib/templateCopy';
 import { packIds, packCopy } from '../../lib/templatePacks';
 import { CATEGORIES } from '../../data/options';
+import { writeTemplateCopy } from '../../services/ai';
+import { useBackend } from '../../services/useBackend';
+import { useToast } from '../../components/ui/Toast';
 import { BG_STYLES, defaultBg } from '../../lib/backgrounds';
 import { Heading, DownloadButtons, useAsyncAction } from './shared';
 
@@ -62,12 +65,26 @@ export default function TemplatesTab({ project, concept }) {
   const [group, setGroup] = useState(ids.length ? 'pack' : 'all');
   const [busy, run] = useAsyncAction();
   const nodes = useRef(new Map());
+  const backend = useBackend();
+  const toast = useToast();
   const [states, setStates] = useState({});
   const bg0 = defaultBg(project.input.personality);
   const startText = (tpl) => ({ ...templateDefaults(tpl.id, lang, cat), ...((tpl.id === 'bgquote' || tpl.id === 'qstory') && !packCopy(cat, tpl.id, lang).headline ? { headline: concept.tagline } : {}) });
   const get = (tpl) => states[tpl.id] || { text: startText(tpl), bg: bg0 };
   const list = useMemo(() => (group === 'pack' ? ids.map((id) => TEMPLATES.find((t) => t.id === id)).filter(Boolean) : TEMPLATES.filter((t) => group === 'all' || t.group === group)), [group, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   const slug = slugify(project.input.name);
+
+  // The language model rewrites the starter text of the visible templates (up to 12) for this brand, in its voice.
+  const writeForBrand = () => run('write', async () => {
+    const targets = list.filter((tpl) => tpl.fields.length).slice(0, 12);
+    const copy = await writeTemplateCopy({ project, concept, templates: targets.map((tpl) => ({ id: tpl.id, name: tpl.en, fields: tpl.fields, example: Object.fromEntries(tpl.fields.map((f) => [f, get(tpl).text[f] || ''])) })) });
+    setStates((o) => {
+      const next = { ...o };
+      for (const tpl of targets) if (copy[tpl.id]) next[tpl.id] = { ...get(tpl), text: { ...get(tpl).text, ...copy[tpl.id] } };
+      return next;
+    });
+    toast(lang === 'ar' ? `كُتبت نصوص ${Object.keys(copy).length} قوالب لعلامتك` : `Wrote the text for ${Object.keys(copy).length} templates`);
+  });
 
   const downloadAll = () => run('all', async () => {
     const { default: JSZip } = await import('jszip');
@@ -85,7 +102,12 @@ export default function TemplatesTab({ project, concept }) {
     <div className="space-y-8">
       <Heading title={lang === 'ar' ? 'القوالب' : 'Templates'}
         sub={group === 'pack' && catInfo ? (lang === 'ar' ? `مجموعة مصممة لنشاط «${catInfo.ar}»: تصاميم ونصوص جاهزة بألوان وخطوط وشعار علامتك. عدّل النص ونزّل PNG.` : `A set made for ${catInfo.en.toLowerCase()}: designs and starter text in your colors, fonts and logo. Edit the text and download PNG.`) : (lang === 'ar' ? 'قوالب جاهزة بألوان وخطوط وشعار علامتك. عدّل النص واختر الخلفية ثم نزّل PNG.' : 'Ready-made designs in your colors, fonts and logo. Edit the text, pick a background and download PNG.')}
-        action={<Button size="sm" variant="outline" onClick={downloadAll} loading={busy === 'all'}><PackageOpen className="h-4 w-4" />{lang === 'ar' ? `تنزيل الكل (${list.length})` : `Download all (${list.length})`}</Button>} />
+        action={(
+          <div className="flex flex-wrap gap-2">
+            {backend.text && <Button size="sm" onClick={writeForBrand} loading={busy === 'write'}>{busy !== 'write' && <Sparkles className="h-4 w-4" />}{lang === 'ar' ? 'اكتب النصوص لعلامتي' : 'Write the text for my brand'}</Button>}
+            <Button size="sm" variant="outline" onClick={downloadAll} loading={busy === 'all'}><PackageOpen className="h-4 w-4" />{lang === 'ar' ? `تنزيل الكل (${list.length})` : `Download all (${list.length})`}</Button>
+          </div>
+        )} />
       <Segmented size="sm" layoutId="tpl-group" value={group} onChange={setGroup}
         options={[...(ids.length ? [{ value: 'pack', label: `★ ${catInfo ? pick(catInfo) : ''}` }] : []), { value: 'all', label: lang === 'ar' ? 'الكل' : 'All' }, ...TEMPLATE_GROUPS.map((g) => ({ value: g.id, label: pick(g) }))]} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

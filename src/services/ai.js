@@ -120,10 +120,10 @@ export async function generateBrand(input, { onStep, token } = {}) {
  * With a language model: it returns a validated config patch. Without: a keyword interpreter handles common requests.
  * @returns {{ patch: object, applied: string[], source: 'ai' | 'offline', note?: string }}
  */
-export async function refineLogo({ project, logo, request, lang, token }) {
+export async function refineLogo({ project, logo, request, lang, history = [], token }) {
   await ensureProbed();
   if (caps.text) {
-    const data = await runTask('refine', { input: project.input, logo, request }, { token });
+    const data = await runTask('refine', { input: project.input, logo, request, history }, { token });
     return { patch: data.patch, applied: data.applied || [], note: data.note, source: 'ai' };
   }
   return { ...interpretLogoRequest(request, logo, lang), source: 'offline' };
@@ -150,8 +150,26 @@ export async function generateMockupPhoto({ project, concept, scene, token }) {
 }
 
 /** AI symbol: the image model draws a flat mark, the server vectorises it into one SVG path. */
-export async function generateCustomSymbol({ project, idea, direction, token }) {
+export async function generateCustomSymbol({ project, idea, direction, count = 1, token }) {
   await ensureProbed();
   if (!caps.image) throw new Error('Connect an image provider to draw custom symbols.');
-  return runTask('symbol', { input: project.input, idea, direction }, { token });
+  const data = await runTask('symbol', { input: project.input, idea, direction, count }, { token });
+  return { ...data, options: data.options || [data.custom] };
+}
+
+// The parts of a concept the language model needs to write in the brand's voice.
+const conceptBrief = (c = {}) => ({ title: c.title, tagline: c.tagline, summary: c.summary, voice: c.voice, values: c.values });
+
+/** Three symbol ideas from the brief and the chosen concept: [{ label, prompt }]. */
+export async function suggestSymbolIdeas({ project, concept, token }) {
+  await ensureProbed();
+  if (!caps.text) throw new Error('Connect a language model to suggest symbol ideas.');
+  return (await runTask('symbolIdeas', { input: project.input, concept: conceptBrief(concept) }, { token })).ideas;
+}
+
+/** Text for the given templates, written for this brand: { [templateId]: { kicker, headline, … } }. */
+export async function writeTemplateCopy({ project, concept, templates, token }) {
+  await ensureProbed();
+  if (!caps.text) throw new Error('Connect a language model to write the template text.');
+  return (await runTask('templates', { input: project.input, concept: conceptBrief(concept), templates }, { token })).copy;
 }

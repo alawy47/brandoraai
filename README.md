@@ -166,6 +166,12 @@ Without these variables, projects stay in the browser and the API accepts anonym
 
 The studio has a Templates tab with 40 general and category designs (social posts, stories, print pieces) and a pack of 8 or 9 for each of the 15 business categories, with posts and stories: coffee, restaurant, fashion, beauty, perfume, jewelry, tech, wellness, fitness, real estate, finance, education, travel, agency and e-commerce. A restaurant gets dish of the day, reservation, delivery and menu designs; a tech brand gets app launch, release notes and metrics; fashion gets lookbook, sale and hang tag; every category also has three story designs (for example dish, booking and menu stories for restaurants, or app, release and numbers stories for tech). Every template uses the brand's palette, fonts, logo and backgrounds, supports Arabic (RTL) and English, has editable text, and exports as PNG (one by one or as a ZIP). The code is in `src/components/templates`, the packs and starter text in `src/lib/templatePacks.js`.
 
+### AI helpers in the studio
+
+- **Write the text for my brand** (Templates tab): the language model rewrites the starter text of the visible templates (up to 12) in the brand's voice and language, keeping prices, dates and numbers as placeholders.
+- **Symbol ideas and options** (Logo tab): the language model suggests three symbol ideas from the brief and concept; the image model draws four options at once; each traced symbol is cleaned of stray shapes outside the main cluster and centred (`server/lib/svgClean.js`). The brand name is never sent to the image model, so it does not write text into the drawing.
+- **Edit memory** (Describe): the last four edits are sent with each request, so "undo", "go back" or "like before but wider" work.
+
 ## Deployment
 
 ### Everything on Netlify (recommended)

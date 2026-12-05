@@ -42,14 +42,17 @@ export const directionsPrompt = (input, direction, count) => `${briefText(input)
 
 Propose ${count} logo options inside the "${direction}" direction. Each must use a different symbol or typeface and be clearly distinct from the others.`;
 
-export const refinePrompt = (input, logo, request) => `${briefText(input)}
+export const refinePrompt = (input, logo, request, history = []) => `${briefText(input)}
 
 Current logo configuration:
 ${JSON.stringify(logo)}
-
+${history.length ? `
+Earlier edits in this session, oldest first. Use them to understand requests such as "undo", "go back", "like before" or "more of that":
+${history.map((h, i) => `${i + 1}. Request: "${h.request}". Changes: ${(h.applied || []).join('; ') || 'none'}. Logo before this edit: ${JSON.stringify(h.before)}`).join('\n')}
+` : ''}
 The client asks: "${request}"
 
-Return the complete logo configuration after the change. Change every field the request needs (for example "uppercase" means case "upper", "gold" or "accent colour" means colorway "accent", "wider spacing" means a larger tracking), and copy all other fields unchanged. List each change in "applied". If the request cannot be done with these controls, return the logo unchanged and explain in the note.`;
+Return the complete logo configuration after the change. Change every field the request needs (for example "uppercase" means case "upper", "gold" or "accent colour" means colorway "accent", "wider spacing" means a larger tracking), and copy all other fields unchanged. To undo, return the "before" configuration of the edit being undone. List each change in "applied". If the request cannot be done with these controls, return the logo unchanged and explain in the note.`;
 
 const SCENES = {
   storefront: 'the shopfront of a boutique on a sunny street in Dubai, the logo on the fascia sign and the glass door',
@@ -71,3 +74,26 @@ export const symbolPrompt = ({ input, idea, direction }) => {
     + 'Wordless image: only the shape, with no letters, words, numbers, captions, labels, logotype or signature anywhere. '
     + 'Bold simple geometry that reads at 16 pixels, even line weight, no gradients, no shadows, no border or frame.';
 };
+
+function conceptText(concept = {}) {
+  return [
+    concept.title && `Chosen concept: ${concept.title}`, concept.tagline && `Tagline: ${concept.tagline}`,
+    concept.summary && `Idea: ${concept.summary}`, concept.voice?.traits?.length && `Voice: ${concept.voice.traits.join(', ')}`,
+    concept.values?.length && `Values: ${concept.values.join(', ')}`,
+  ].filter(Boolean).join('\n');
+}
+
+export const templateCopyPrompt = (input, concept, templates) => `${briefText(input)}
+${conceptText(concept)}
+
+Write the text for these ready-made design templates for this brand. Each template lists the fields it shows and an example of the kind of text it expects; replace the example with text written for this brand, in the brand language, in its voice. Keep every field about as short as the example (the text is printed on a small image). Leave a field empty only when the example is empty.
+Do not invent facts that would mislead customers: prices, dates, addresses, phone numbers, statistics and discounts must stay as obvious placeholders in the same style as the example (keep the example's numbers if unsure). Never copy the example text word for word.
+
+${templates.map((t) => `- id "${t.id}" (${t.name}): ${JSON.stringify(t.example)}`).join('\n')}
+
+Return one item per template, using the same ids.`;
+
+export const symbolIdeasPrompt = (input, concept) => `${briefText(input)}
+${conceptText(concept)}
+
+Suggest exactly 3 different ideas for a simple logo symbol for this brand. Each must be drawable as one flat black pictogram (an object, a shape or a combination of two simple things), meaningful for the brand, not a cliché, and clearly different from the other two. Give a short label in the brand language and an English prompt for the image model.`;

@@ -1,7 +1,8 @@
 // The AI tasks, independent of the web framework. Express (server/index.js) and Netlify
 // Functions (netlify/functions) call these with the same inputs and get the same results.
-import { BrandResult, LogoList, LogoPatch, BriefInput, normalizeLogo, normalizeFonts } from '../lib/schemas.js';
-import { SYSTEM, brandPrompt, directionsPrompt, refinePrompt, mockupPrompt, symbolPrompt } from '../lib/prompts.js';
+import { BrandResult, LogoList, LogoPatch, BriefInput, TemplateCopy, SymbolIdeas, normalizeLogo, normalizeFonts } from '../lib/schemas.js';
+import { cleanSymbolPath } from '../lib/svgClean.js';
+import { SYSTEM, brandPrompt, directionsPrompt, refinePrompt, mockupPrompt, symbolPrompt, templateCopyPrompt, symbolIdeasPrompt } from '../lib/prompts.js';
 
 // Anthropic's SDK refuses non-streaming requests that could run past 10 minutes (about 21,000 output tokens or more),
 // so keep every request below that.
@@ -47,20 +48,50 @@ export function createHandlers(registry) {
       const out = await registry.run('text', { system: SYSTEM, prompt: directionsPrompt(input, direction, Math.min(9, count)), schema: LogoList, maxTokens: 6000, effort: 'low' });
       return { logos: out.data.logos.map((l) => normalizeLogo(l)).map((l, i) => ({ ...l, id: `${l.style}-ai-${Date.now().toString(36)}-${i}` })), provider: out.provider };
     },
-    async refine({ input, logo, request }) {
+    async refine({ input, logo, request, history = [] }) {
       if (!input?.name || !logo || !request?.trim()) throw new InputError('Send the brief, the logo and what to change.');
-      const out = await registry.run('text', { system: SYSTEM, prompt: refinePrompt(input, logo, request.slice(0, 500)), schema: LogoPatch, maxTokens: 3000, effort: 'low' });
+      const past = (Array.isArray(history) ? history : []).slice(-4).map((h) => ({ request: String(h?.request || '').slice(0, 300), applied: (h?.applied || []).slice(0, 8).map((a) => String(a).slice(0, 120)), before: h?.before && typeof h.before === 'object' ? h.before : {} }));
+      const out = await registry.run('text', { system: SYSTEM, prompt: refinePrompt(input, logo, request.slice(0, 500), past), schema: LogoPatch, maxTokens: 3000, effort: 'low' });
       // The model returns the whole updated logo (it skips fields in partial patches); send only what changed.
       const next = normalizeLogo(out.data.logo, false, logo);
       const patch = Object.fromEntries(Object.entries(next).filter(([key, v]) => key !== 'id' && v !== logo[key]));
       return { patch, applied: out.data.applied, note: out.data.note, provider: out.provider };
     },
-    /** Image model draws a flat symbol, then it is vectorised into one clean SVG path. */
-    async symbol({ input, idea, direction }) {
+    /** Image model draws flat symbols (up to 4 options), each vectorised into one SVG path and cleaned of stray bits. */
+    async symbol({ input, idea, direction, count = 1 }) {
       if (!input?.name || !idea) throw new InputError('Describe the symbol you want.');
-      const img = await registry.run('image', { prompt: symbolPrompt({ input, idea: idea.slice(0, 300), direction }), size: '1024x1024' });
-      const vec = await registry.run('vector', { b64: img.image.b64, mime: img.image.mime }, { cacheable: true });
-      return { custom: { d: vec.d, viewBox: vec.viewBox }, providers: { image: img.provider, vector: vec.provider } };
+      const n = Math.max(1, Math.min(4, Number(count) || 1));
+      const base = symbolPrompt({ input, idea: String(idea).slice(0, 300), direction });
+      const variants = [' ', ' Variation: a bolder, more compact silhouette.', ' Variation: built from simple geometric shapes.', ' Variation: an elegant outline style with even strokes.'];
+      const one = async (i) => {
+        const img = await registry.run('image', { prompt: base + variants[i], size: '1024x1024' });
+        const vec = await registry.run('vector', { b64: img.image.b64, mime: img.image.mime }, { cacheable: true });
+        const clean = cleanSymbolPath(vec.d, vec.viewBox);
+        return { option: { d: clean.d, viewBox: clean.viewBox }, providers: { image: img.provider, vector: vec.provider } };
+      };
+      const results = await Promise.allSettled(Array.from({ length: n }, (_, i) => one(i)));
+      const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+      if (!ok.length) throw results[0].reason;
+      return { custom: ok[0].option, options: ok.map((r) => r.option), providers: ok[0].providers };
+    },
+    /** Three symbol ideas from the brief and the chosen concept. */
+    async symbolIdeas({ input, concept }) {
+      if (!input?.name) throw new InputError('Send the brief.');
+      const out = await registry.run('text', { system: SYSTEM, prompt: symbolIdeasPrompt(input, concept), schema: SymbolIdeas, maxTokens: 1500, effort: 'low' });
+      return { ideas: out.data.ideas.slice(0, 3).map((x) => ({ label: String(x.label).slice(0, 80), prompt: String(x.prompt).slice(0, 200) })), provider: out.provider };
+    },
+    /** Text for up to 12 studio templates, written for this brand. */
+    async templates({ input, concept, templates }) {
+      if (!input?.name || !Array.isArray(templates) || !templates.length) throw new InputError('Send the brief and the templates.');
+      const list = templates.slice(0, 12).map((t) => ({ id: String(t.id).slice(0, 40), name: String(t.name || t.id).slice(0, 60), fields: (t.fields || []).filter((f) => ['kicker', 'headline', 'sub', 'cta', 'big', 'items'].includes(f)), example: t.example || {} }));
+      const out = await registry.run('text', { system: SYSTEM, prompt: templateCopyPrompt(input, concept, list), schema: TemplateCopy, maxTokens: 6000, effort: 'low' });
+      const copy = {};
+      for (const t of list) {
+        const got = out.data.items.find((x) => x.id === t.id);
+        if (!got) continue;
+        copy[t.id] = Object.fromEntries(t.fields.map((f) => [f, String(got[f] ?? '').slice(0, f === 'items' ? 600 : 220)]));
+      }
+      return { copy, provider: out.provider };
     },
     /** Photo mockup with the real logo as the reference image. */
     async mockup({ input, scene, palette, tagline, logoPng }) {
@@ -89,7 +120,7 @@ export function createHandlers(registry) {
 }
 
 /** Job types that run in the background (long AI calls). */
-export const JOB_TYPES = ['brand', 'directions', 'refine', 'symbol', 'mockup', 'edit'];
+export const JOB_TYPES = ['brand', 'directions', 'refine', 'symbol', 'mockup', 'edit', 'templates', 'symbolIdeas'];
 
 /** A message that is safe to show users; provider details stay in the logs. */
 export function publicError(e) {

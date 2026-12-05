@@ -94,7 +94,7 @@ export async function handleApi(req, deps) {
       if (await rateLimited(stores, client, Number(env.RATE_LIMIT_PER_MIN || 20))) return json({ error: 'Too many requests. Wait a moment and try again.' }, 429);
       const { type, ...payload } = await req.json().catch(() => ({}));
       if (!JOB_TYPES.includes(type)) return json({ error: 'Unknown job type.' }, 400);
-      if (!registry.available(['brand', 'directions', 'refine'].includes(type) ? 'text' : type === 'symbol' ? 'image' : 'edit').length) {
+      if (!registry.available(['brand', 'directions', 'refine', 'templates', 'symbolIdeas'].includes(type) ? 'text' : type === 'symbol' ? 'image' : 'edit').length) {
         return json({ error: 'No AI provider is configured for this task. Add an API key in the site settings.' }, 503);
       }
       const id = `${Date.now().toString(36)}-${randomUUID()}`;

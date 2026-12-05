@@ -76,3 +76,17 @@ export const BriefInput = z.object({
   audience: z.string().max(200).optional().default(''), colors: z.array(z.string()).max(3).optional().default([]),
   customColor: z.string().optional().default(''), language: z.enum(['en', 'ar']), description: z.string().max(1000).optional().default(''),
 });
+
+// Text for the studio templates, written for one brand. Every field is a string (empty when the template does not use it).
+export const TemplateCopy = z.object({
+  items: z.array(z.object({
+    id: z.string(), kicker: z.string(), headline: z.string(), sub: z.string(), cta: z.string(), big: z.string(),
+    items: z.string().describe('lines separated by a newline; "label | value" pairs where the template asks for them'),
+  })),
+});
+export const SymbolIdeas = z.object({
+  ideas: z.array(z.object({
+    label: z.string().describe('the idea in the brand language, under 8 words'),
+    prompt: z.string().describe('the same idea in English for an image model: only what to draw, under 20 words, no brand name, no words or letters'),
+  })).describe('exactly 3 different ideas'),
+});

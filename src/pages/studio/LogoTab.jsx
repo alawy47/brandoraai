@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Columns2, Heart, Maximize2, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
+import { Check, Columns2, Heart, Lightbulb, Maximize2, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
 import Logo from '../../components/brand/Logo';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -8,7 +8,7 @@ import Segmented from '../../components/ui/Segmented';
 import { useI18n } from '../../i18n/I18nContext';
 import { useProjects } from '../../store/ProjectsContext';
 import { useToast } from '../../components/ui/Toast';
-import { refineLogo, generateDirectionLogos, generateCustomSymbol } from '../../services/ai';
+import { refineLogo, generateDirectionLogos, generateCustomSymbol, suggestSymbolIdeas } from '../../services/ai';
 import { useBackend } from '../../services/useBackend';
 import { Link } from 'react-router-dom';
 import { downloadLogo } from '../../lib/download';
@@ -123,11 +123,23 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
   const [result, setResult] = useState(null);
   const [idea, setIdea] = useState('');
   const [symbolBusy, setSymbolBusy] = useState(false);
+  const [ideas, setIdeas] = useState([]); // [{ label, prompt }] suggested by the language model
+  const [ideasBusy, setIdeasBusy] = useState(false);
+  const [options, setOptions] = useState([]); // drawn symbol options to choose from
+  const [history, setHistory] = useState([]); // earlier refine requests, so "undo" and "like before" work
+  const ar = lang === 'ar';
+  const suggest = async () => {
+    setIdeasBusy(true);
+    try { setIdeas(await suggestSymbolIdeas({ project, concept })); } catch (e) { toast(e.message, 'error'); } finally { setIdeasBusy(false); }
+  };
   const drawSymbol = async () => {
     setSymbolBusy(true);
     try {
-      const r = await generateCustomSymbol({ project, idea, direction: logo.style });
-      onPatch({ mark: 'custom', custom: r.custom });
+      // A suggested idea carries an English prompt for the image model; typed ideas are sent as written.
+      const chosen = ideas.find((x) => x.label === idea);
+      const r = await generateCustomSymbol({ project, idea: chosen?.prompt || idea, direction: logo.style, count: 4 });
+      setOptions(r.options);
+      onPatch({ mark: 'custom', custom: r.options[0] });
       toast(`${k('symbolMade')} (${r.providers.image} + ${r.providers.vector})`);
     } catch (e) { toast(e.message, 'error'); } finally { setSymbolBusy(false); }
   };
@@ -143,9 +155,10 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
     if (!request.trim()) return;
     setBusy(true);
     try {
-      const r = await refineLogo({ project, logo, request, lang });
+      const r = await refineLogo({ project, logo, request, lang, history });
       if (Object.keys(r.patch || {}).length) onPatch(r.patch);
       setResult(r);
+      if (r.source === 'ai') setHistory((h) => [...h, { request, applied: r.applied, before: logo }].slice(-4));
     } catch (e) {
       toast(e.message, 'error');
     } finally { setBusy(false); }
@@ -171,10 +184,38 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
             <div className="mt-4 rounded-xl border border-line bg-ink-2 p-3">
               <span className={label}>{k('aiSymbol')}</span>
               {backend.image ? (
-                <div className="flex gap-2">
-                  <input className="field !py-2 text-sm" dir="auto" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={k('aiSymbolPh')} />
-                  <Button size="sm" onClick={drawSymbol} loading={symbolBusy} disabled={!idea.trim()}>{!symbolBusy && <Sparkles className="h-4 w-4" />}{k('draw')}</Button>
-                </div>
+                <>
+                  <div className="flex gap-2">
+                    <input className="field !py-2 text-sm" dir="auto" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={k('aiSymbolPh')} />
+                    <Button size="sm" onClick={drawSymbol} loading={symbolBusy} disabled={!idea.trim()}>{!symbolBusy && <Sparkles className="h-4 w-4" />}{k('draw')}</Button>
+                  </div>
+                  {backend.text && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <button onClick={suggest} disabled={ideasBusy} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-soft hover:text-paper disabled:opacity-60">
+                        <Lightbulb className={`h-3.5 w-3.5 ${ideasBusy ? 'animate-pulse' : ''}`} />{ideasBusy ? (ar ? 'جارٍ التفكير…' : 'Thinking…') : ar ? 'اقترح أفكارًا من هويتي' : 'Suggest ideas from my brand'}
+                      </button>
+                      {ideas.map((x) => (
+                        <button key={x.label} onClick={() => setIdea(x.label)} dir="auto" className={`rounded-full border px-2.5 py-1 text-xs ${idea === x.label ? 'border-lilac/70 bg-white/[.06] text-paper' : 'border-line text-mute hover:text-soft'}`}>{x.label}</button>
+                      ))}
+                    </div>
+                  )}
+                  {options.length > 1 && (
+                    <div className="mt-3">
+                      <span className="mb-1.5 block text-xs text-mute">{ar ? 'اختر الرمز الذي يعجبك:' : 'Pick the one you like:'}</span>
+                      <div className="grid grid-cols-4 gap-2">
+                        {options.map((o, i) => {
+                          const on = logo.mark === 'custom' && logo.custom?.d === o.d;
+                          return (
+                            <button key={i} onClick={() => onPatch({ mark: 'custom', custom: o })} aria-pressed={on}
+                              className={`flex aspect-square items-center justify-center rounded-xl border bg-white p-2 ${on ? 'border-amethyst ring-2 ring-amethyst/40' : 'border-transparent hover:border-line-2'}`}>
+                              <Logo name={project.input.name} concept={concept} logo={{ ...logo, mark: 'custom', custom: o }} layout="icon" className="h-full w-full" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               ) : (
                 <p className="text-xs text-mute">{k('aiSymbolOffline')} <Link to="/settings" className="text-lilac hover:underline">{k('setup')}</Link></p>
               )}
@@ -249,6 +290,7 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
         {section === 'ask' && (
           <div className="space-y-3">
             <span className={label}>{k('askHint')}</span>
+            {history.length > 0 && <p className="-mt-1 text-xs text-mute">{ar ? `أتذكّر آخر ${history.length} تعديلات، فتقدر تقول «تراجع» أو «مثل قبل بس أعرض».` : `I remember your last ${history.length} edits, so you can say "undo" or "like before but wider".`}</p>}
             <textarea rows={4} className="field resize-none" dir="auto" value={request} onChange={(e) => setRequest(e.target.value)} placeholder={k('askPh')} />
             <div className="flex flex-wrap items-center gap-3">
               <Button size="sm" onClick={ask} loading={busy} disabled={!request.trim()}>{!busy && <Wand2 className="h-4 w-4" />}{backend.text ? k('askAi') : k('askOffline')}</Button>

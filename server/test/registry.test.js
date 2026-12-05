@@ -208,3 +208,57 @@ test('the symbol prompt never contains the brand name, so image models do not wr
   assert.match(p, /arch doorway with a coffee bean/);
   assert.match(p, /no letters, words/);
 });
+
+test('templates: returns only the fields each template uses, keyed by id', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  let prompt = '';
+  const registry = { run: async (task, input) => { prompt = input.prompt; return { provider: 'fake', data: { items: [
+    { id: 'dish', kicker: 'Tonight', headline: 'Saffron lamb', sub: 'Slow and tender.', cta: 'Book', big: '58', items: 'x' },
+    { id: 'hours', kicker: 'Visit', headline: 'Our hours', sub: 'See you soon', cta: '', big: '', items: 'Sat | 8–11' },
+  ] } }; } };
+  const r = await createHandlers(registry).templates({ input: { name: 'Najd Kitchen', category: 'restaurant', personality: 'luxury', language: 'en' }, concept: { tagline: 'Taste the desert' },
+    templates: [{ id: 'dish', name: 'Dish of the day', fields: ['kicker', 'headline', 'big'], example: { kicker: "Chef's special", headline: 'Slow-cooked lamb', big: '58' } }, { id: 'hours', name: 'Hours', fields: ['headline', 'items'], example: { headline: 'Kitchen hours', items: 'Lunch | 12–4' } }] });
+  assert.deepEqual(r.copy.dish, { kicker: 'Tonight', headline: 'Saffron lamb', big: '58' });
+  assert.deepEqual(r.copy.hours, { headline: 'Our hours', items: 'Sat | 8–11' });
+  assert.match(prompt, /Taste the desert/);
+  assert.match(prompt, /id "dish"/);
+});
+
+test('symbol: draws several options, cleans them and keeps the first as the default', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  const prompts = [];
+  const d = 'M 100 100 L 400 100 L 400 400 L 100 400 Z M 900 900 L 905 900 L 905 905 L 900 905 Z';
+  const registry = { run: async (task, input) => {
+    if (task === 'image') { prompts.push(input.prompt); return { provider: 'cloudflare', image: { b64: 'QQ==', mime: 'image/jpeg' } }; }
+    return { provider: 'potrace', d, viewBox: '0 0 1024 1024' };
+  } };
+  const r = await createHandlers(registry).symbol({ input: { name: 'Orbit', category: 'tech' }, idea: 'a planet', direction: 'minimal', count: 4 });
+  assert.equal(r.options.length, 4);
+  assert.equal(new Set(prompts).size, 4, 'each option asks for a different variation');
+  assert.ok(!r.custom.d.includes('M 900 900'), 'the stray speck in the corner is removed');
+  assert.deepEqual(r.custom, r.options[0]);
+});
+
+test('refine: earlier edits are sent so "undo" can work', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  let prompt = '';
+  const logo = { style: 'minimal', mark: 'arch', layout: 'horizontal', font: 'Fraunces', fontAr: 'Amiri', weight: 800, case: 'upper', tracking: 0.2, colorway: 'primary', rationale: 'r' };
+  const before = { ...logo, weight: 600, case: 'asis', tracking: 0 };
+  const registry = { run: async (task, input) => { prompt = input.prompt; return { provider: 'fake', data: { logo: before, applied: ['Undid the last change'], note: 'n' } }; } };
+  const r = await createHandlers(registry).refine({ input: { name: 'Dar Qahwa' }, logo, request: 'undo that', history: [{ request: 'make it bold and uppercase', applied: ['Heavier', 'Uppercase'], before }] });
+  assert.match(prompt, /make it bold and uppercase/);
+  assert.match(prompt, /Logo before this edit/);
+  assert.deepEqual(r.patch, { weight: 600, case: 'asis', tracking: 0 });
+});
+
+test('cleanSymbolPath removes stray shapes outside the main cluster and keeps holes inside it', async () => {
+  const { cleanSymbolPath } = await import('../lib/svgClean.js');
+  const main = 'M 300 300 L 700 300 L 700 700 L 300 700 Z';
+  const hole = 'M 450 450 L 550 450 L 550 550 L 450 550 Z';
+  const stray = 'M 50 950 L 250 750 L 260 760 L 60 960 Z';
+  const r = cleanSymbolPath(`${main} ${hole} ${stray}`, '0 0 1024 1024');
+  assert.equal(r.removed, 1);
+  assert.ok(r.d.includes('M 450 450'));
+  assert.ok(!r.d.includes('M 50 950'));
+  assert.deepEqual(cleanSymbolPath(main, '0 0 1024 1024').removed, 0);
+});
