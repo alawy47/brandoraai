@@ -5,6 +5,17 @@ import { ResultCache } from './cache.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Errors that retrying cannot fix: no credit, a bad key, or an exhausted free quota. The provider is skipped for a
+// while so every request goes straight to the next one (for example Gemini) instead of failing at this one first.
+export function unusable(e) {
+  const msg = String(e?.message || '');
+  if (/credit balance|insufficient (funds|credit)|billing|payment required|invalid.{0,12}api key|api key not valid|authentication|unauthori[sz]ed|permission_denied|incorrect api key/i.test(msg) || e?.status === 401 || e?.status === 402 || e?.status === 403) {
+    return { scope: 'provider', ms: 30 * 60 * 1000, reason: 'no credit or invalid key' };
+  }
+  if (/exceeded your current quota|quota exceeded|resource_exhausted/i.test(msg)) return { scope: 'task', ms: 5 * 60 * 1000, reason: 'quota used up' };
+  return null;
+}
+
 export class ProviderRegistry {
   /**
    * @param {object} o
@@ -16,6 +27,7 @@ export class ProviderRegistry {
     this.providers = providers; this.order = order; this.usage = usage;
     this.retries = retries; this.baseDelayMs = baseDelayMs; this.cache = cache;
     this.cooldownUntil = {};
+    this.skipReason = {};
   }
 
   available(task) {
@@ -39,7 +51,7 @@ export class ProviderRegistry {
   async #runChain(task, input, chain) {
     const errors = [];
     for (const id of chain) {
-      if ((this.cooldownUntil[id] || 0) > Date.now()) { errors.push(`${id}: cooling down after rate limit`); continue; }
+      if ((this.cooldownUntil[id] || 0) > Date.now() || (this.cooldownUntil[`${id}:${task}`] || 0) > Date.now()) { errors.push(`${id}: skipped (${this.skipReason[id] || this.skipReason[`${id}:${task}`] || 'cooling down'})`); continue; }
       const provider = this.providers[id];
       for (let attempt = 0; attempt <= this.retries; attempt++) {
         const t0 = Date.now();
@@ -51,6 +63,8 @@ export class ProviderRegistry {
           this.usage.record({ task, provider: id, ok: false, ms: Date.now() - t0, error: e.message, status: e.status, attempt });
           errors.push(e.message);
           if (e.status === 429 && e.retryAfterMs > 5000) { this.cooldownUntil[id] = Date.now() + e.retryAfterMs; break; }
+          const skip = unusable(e);
+          if (skip) { const key = skip.scope === 'provider' ? id : `${id}:${task}`; this.cooldownUntil[key] = Date.now() + skip.ms; this.skipReason[key] = skip.reason; break; }
           if (!e.retryable || attempt === this.retries) break; // non-retryable: go to the next provider
           await sleep(e.retryAfterMs ?? this.baseDelayMs * 2 ** attempt + Math.random() * 250);
         }

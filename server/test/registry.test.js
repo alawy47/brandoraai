@@ -173,3 +173,30 @@ test('cloudflare draws the image when Gemini is over quota, at zero cost', async
     assert.equal(reg.usage.summary().cloudflare.costUsd, 0);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('a provider with no credit is skipped on later requests, not tried first every time', async () => {
+  let claude = 0, gemini = 0;
+  const r = reg({
+    anthropic: fake('anthropic', async () => { claude++; throw new ProviderError('anthropic: 400 Your credit balance is too low to access the Anthropic API.', { status: 400 }); }),
+    gemini: fake('gemini', async () => { gemini++; return { data: { n: gemini } }; }),
+  }, ['anthropic', 'gemini']);
+  assert.equal((await r.run('text', { p: 1 })).provider, 'gemini');
+  assert.equal((await r.run('text', { p: 2 })).provider, 'gemini');
+  assert.equal((await r.run('text', { p: 3 })).provider, 'gemini');
+  assert.equal(claude, 1, 'Claude was tried once, then skipped');
+  assert.equal(gemini, 3);
+});
+
+test('an exhausted image quota skips that task only, not the provider\'s other tasks', async () => {
+  let imageCalls = 0;
+  const gemini = { id: 'gemini', label: 'gemini', configured: true, tasks: {
+    text: async () => ({ data: 'text ok' }),
+    image: async () => { imageCalls++; throw new ProviderError('gemini: 429 You exceeded your current quota, please check your plan', { status: 429 }); },
+  } };
+  const cf = { id: 'cloudflare', label: 'cf', configured: true, tasks: { image: async () => ({ image: { b64: 'QQ==', mime: 'image/jpeg' } }) } };
+  const r = new ProviderRegistry({ providers: { gemini, cloudflare: cf }, order: { text: ['gemini'], image: ['gemini', 'cloudflare'] }, usage: new UsageTracker(), retries: 2, baseDelayMs: 5 });
+  assert.equal((await r.run('image', { prompt: 'a' })).provider, 'cloudflare');
+  assert.equal((await r.run('image', { prompt: 'b' })).provider, 'cloudflare');
+  assert.equal(imageCalls, 1, 'Gemini image was skipped the second time');
+  assert.equal((await r.run('text', {})).provider, 'gemini', 'Gemini text still works');
+});
