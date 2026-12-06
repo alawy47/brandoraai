@@ -17,6 +17,15 @@ const SCENES = {
   agency: 'a creative studio desk with sketches, colour swatches and a laptop',
   ecommerce: 'a neat flat lay of a product with its box on a clean pastel background',
 };
+// Some designs need a scene of their own, whatever the business: a venue for an event, a team for a job post…
+const SCENE_BY_TEMPLATE = {
+  event: 'an inviting venue set up for an evening event, warm lights and empty chairs', hiring: 'a bright, friendly workplace with a small team working together, natural light',
+  course: 'a bright classroom with a teacher at a whiteboard and students taking notes', coursestory: 'a bright classroom with a teacher at a whiteboard and students taking notes',
+  workout: 'an energetic group fitness class in a modern studio, motion and dramatic light', schedulestory: 'an energetic group fitness class in a modern studio, motion and dramatic light',
+  itinerary: 'a breathtaking travel landscape of mountains meeting the sea at golden hour', itinerarystory: 'a breathtaking travel landscape of mountains meeting the sea at golden hour',
+  portfolio: 'a designer arranging printed brand materials and packaging on a large studio table', casestory: 'a designer arranging printed brand materials and packaging on a large studio table',
+  appui: 'a hand holding a modern smartphone over a clean desk, soft blue light, screen facing away', appstory: 'a hand holding a modern smartphone over a clean desk, soft blue light, screen facing away',
+};
 const KIND = { dish: 'food', dishstory: 'food', showcase: 'product', productstory: 'product', lookbook: 'editorial', lookstory: 'editorial', listing: 'property', listingstory: 'property' };
 const STYLE = { food: 'professional food photography, plated, overhead three-quarter angle', product: 'studio product photography on a simple pedestal', editorial: 'editorial fashion still life', property: 'architectural interior photography' };
 
@@ -26,5 +35,5 @@ export function photoSubject(category, id, text = {}) {
   const latin = text.headline && !/[؀-ۿ]/.test(text.headline) ? text.headline : '';
   const kind = KIND[id];
   if (latin && kind) return `${latin}, ${STYLE[kind]}`;
-  return base;
+  return SCENE_BY_TEMPLATE[id] || base;
 }
