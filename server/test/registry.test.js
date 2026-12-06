@@ -299,3 +299,12 @@ test('photo: returns a data URL and keeps the brand name out of the image prompt
   assert.match(prompt, /restaurant/);
   assert.doesNotMatch(prompt, /Najd Kitchen/);
 });
+
+test('publicError explains a used-up free quota and missing credit in plain words', async () => {
+  const { publicError } = await import('../core/handlers.js');
+  const quota = Object.assign(new Error('All providers failed for "image"'), { status: 502, details: ['gemini: 400 API key not valid', 'cloudflare: 429 you have used up your daily free allocation of 10,000 neurons'] });
+  assert.match(publicError(quota), /free image quota is used up/);
+  const credit = Object.assign(new Error('All providers failed for "text"'), { status: 502, details: ['anthropic: 400 Your credit balance is too low'] });
+  assert.match(publicError(credit), /no credit left/);
+  assert.match(publicError(Object.assign(new Error('x'), { status: 502 })), /could not complete/);
+});

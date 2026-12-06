@@ -136,6 +136,10 @@ export const JOB_TYPES = ['brand', 'directions', 'refine', 'symbol', 'mockup', '
 
 /** A message that is safe to show users; provider details stay in the logs. */
 export function publicError(e) {
+  // When every provider failed for a reason the owner can act on, say so instead of a generic message.
+  const all = [e.message, ...(e.details || [])].join(' | ');
+  if (/daily free allocation|exceeded your current quota|resource_exhausted|quota used up/i.test(all)) return "Today's free image quota is used up. It resets tomorrow; meanwhile you can upload your own photo.";
+  if (/credit balance|no credit or invalid key/i.test(all)) return 'The AI account has no credit left or its key is not valid. Check the keys in your hosting settings.';
   if (e.status === 400 || e.status === 401 || e.status === 503) return e.message;
   if (e.status === 422) return 'This request could not be processed. Change the wording and try again.';
   return 'The AI providers could not complete this request. Try again.';

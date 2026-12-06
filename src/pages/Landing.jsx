@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronDown, Plus, FileText, Wand2 } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Plus, FileText, Wand2 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Logo from '../components/brand/Logo';
 import PaletteStrip from '../components/brand/PaletteStrip';
 import ScaledFrame from '../components/social/ScaledFrame';
-import { SocialPost, SocialStory } from '../components/social/SocialDesigns';
+import { Template, TEMPLATES } from '../components/templates/Templates';
+import { templateDefaults } from '../lib/templateCopy';
+import { packIds } from '../lib/templatePacks';
+import { SHOWCASE_PHOTOS } from '../data/showcasePhotos';
 import { BoxMockup, CardFront } from '../components/mockups/Mockups';
 import { Background, COVERS, CoverDesign } from '../components/brand/BrandKit';
 import { BG_STYLES } from '../lib/backgrounds';
@@ -85,6 +88,62 @@ function LiveStudio({ samples }) {
   );
 }
 
+// A template from the sample brand's own pack, with its starter text and (when we have one) a real photo.
+function SampleTemplate({ id, project, w, h, className = '' }) {
+  const concept = project.concepts[project.selected];
+  const text = { ...templateDefaults(id, project.input.language, project.input.category), photo: SHOWCASE_PHOTOS[project.input.category] };
+  return <ScaledFrame width={w} height={h} className={`rounded-xl shadow-[0_20px_50px_-20px_rgba(0,0,0,.6)] ${className}`}><Template id={id} project={project} concept={concept} text={text} bg="aurora" /></ScaledFrame>;
+}
+
+/** Pick a business type and see the designs its pack gets. */
+function ForYourBusiness({ samples }) {
+  const { t, pick } = useI18n();
+  const [i, setI] = useState(0);
+  const s = samples[i];
+  const c = s.concepts[s.selected];
+  const ids = packIds(s.input.category);
+  const post = ids.find((x) => x !== 'photopost' && !/story$/.test(x)) || 'event';
+  const story = [...ids].reverse().find((x) => /story$/.test(x) && x !== 'photostory') || 'qstory';
+  return (
+    <div>
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist">
+        {samples.map((x, k) => (
+          <button key={x.id} role="tab" aria-selected={k === i} onClick={() => setI(k)}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm transition-colors duration-200 ${k === i ? 'border-lilac/70 bg-white/[.07] text-paper' : 'border-line text-mute hover:text-soft'}`}>
+            {pick(findCategory(x.input.category))}
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="mt-6 grid items-start gap-4 lg:grid-cols-[1fr_1fr_0.62fr]">
+          <div className="space-y-4">
+            <div className="panel overflow-hidden">
+              <div className="flex h-44 items-center justify-center px-8" style={{ background: paletteMap(c).light }}><Logo name={s.input.name} concept={c} className="h-20 w-full max-w-[280px]" /></div>
+              <PaletteStrip palette={c.palette} className="h-2" rounded="" />
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0"><div className="truncate font-medium">{s.input.name}</div><div className="text-sm text-mute">{c.title}</div></div>
+                <Link to={`/project/${s.id}?tab=templates`} className="inline-flex shrink-0 items-center gap-1 text-sm text-lilac hover:underline">{t('landing.openStudio')}<ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
+              </div>
+            </div>
+            <SampleTemplate id={post} project={s} w={540} h={540} />
+          </div>
+          <div className="space-y-4">
+            <SampleTemplate id="photopost" project={s} w={540} h={540} />
+            <div className="panel p-5">
+              <div className="text-sm font-medium">{t('landing.packTitle')} <span className="text-mute">({ids.length})</span></div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {ids.map((id) => { const tpl = TEMPLATES.find((x) => x.id === id); return tpl ? <span key={id} className="rounded-full border border-line px-2.5 py-1 text-xs text-soft">{pick(tpl)}</span> : null; })}
+              </div>
+            </div>
+          </div>
+          <SampleTemplate id={story} project={s} w={270} h={480} className="mx-auto w-full max-w-[300px]" />
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function Section({ id, title, sub, children, className = '' }) {
   return (
     <section id={id} className={`mx-auto max-w-7xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28 ${className}`}>
@@ -138,14 +197,14 @@ export default function Landing() {
       </section>
 
       <div className="border-y border-line bg-ink-2/60">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-7 sm:px-6 lg:flex-row lg:justify-between">
-          <p className="text-sm text-mute">{t('landing.trust')}</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 opacity-80">
-            {samples.slice(0, 5).map((s) => (
-              <Logo key={s.id} name={s.input.name} concept={s.concepts[s.selected]} variant="white" className="h-7 w-28 opacity-60 grayscale" />
-            ))}
-          </div>
-        </div>
+        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-4 sm:px-6 lg:grid-cols-4">
+          {t('landing.facts').map((f) => (
+            <div key={f.label} className="flex items-baseline gap-3 px-2 py-6 sm:px-4">
+              <dt className="font-display text-3xl font-semibold tracking-tight text-paper">{f.big}</dt>
+              <dd className="text-sm leading-snug text-mute">{f.label}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {/* Deliverables */}
@@ -171,8 +230,8 @@ export default function Landing() {
           </Deliverable>
           <Deliverable className="md:col-span-2" title={t('landing.d3')} sub={t('landing.d3s')}>
             <div className="grid grid-cols-[1.6fr_1fr] gap-2">
-              <ScaledFrame width={540} height={540} className="rounded-lg"><SocialPost project={hero} concept={hc} post={hc.social.posts[0]} /></ScaledFrame>
-              <ScaledFrame width={270} height={480} className="rounded-lg"><SocialStory project={hero} concept={hc} story={hc.social.stories[0]} /></ScaledFrame>
+              <SampleTemplate id="dish" project={hero} w={540} h={540} className="!rounded-lg !shadow-none" />
+              <SampleTemplate id="hoursstory" project={hero} w={270} h={480} className="!rounded-lg !shadow-none" />
             </div>
           </Deliverable>
           <Deliverable className="md:col-span-2" title={t('landing.d4')} sub={t('landing.d4s')}>
@@ -219,27 +278,7 @@ export default function Landing() {
 
       {/* Showcase */}
       <Section id="showcase" title={t('landing.showcaseTitle')} sub={t('landing.showcaseSub')} className="border-t border-line">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {samples.map((s) => {
-            const c = s.concepts[s.selected];
-            const P = paletteMap(c);
-            return (
-              <Link key={s.id} to={`/project/${s.id}`} className="group panel overflow-hidden transition-colors hover:border-line-2">
-                <div className="flex h-48 items-center justify-center px-8 transition-transform duration-500 group-hover:scale-[1.02]" style={{ background: P.light }}>
-                  <Logo name={s.input.name} concept={c} className="h-20 w-full max-w-[260px]" />
-                </div>
-                <PaletteStrip palette={c.palette} className="h-2" rounded="" />
-                <div className="flex items-center justify-between px-5 py-4">
-                  <div>
-                    <div className="font-medium">{s.input.name}</div>
-                    <div className="text-sm text-mute">{pick(findCategory(s.input.category))}</div>
-                  </div>
-                  <span className="text-xs text-mute">{c.title}</span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        <ForYourBusiness samples={samples} />
       </Section>
 
       {/* FAQ */}
