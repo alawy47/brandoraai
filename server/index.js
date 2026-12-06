@@ -4,7 +4,8 @@
 //   edit   → OpenAI or Gemini (photo mockups from the real logo, image edits)
 //   vector → Vectorizer.AI or local Potrace (raster → clean SVG)
 //   fonts  → Google Fonts API or the curated library
-// Keys come from environment variables only. Start with: node --env-file=.env index.js
+// Keys come from environment variables only (server/.env when it exists). Start with: npm run dev
+import './loadEnv.js';
 import express from 'express';
 import cors from 'cors';
 import { createClient } from '@supabase/supabase-js';

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "npm --prefix server run dev",
     "build": "vite build",
     "preview": "vite preview",
     "test:all": "node --test netlify/test/api.test.js && npm --prefix server test"
