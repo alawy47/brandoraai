@@ -174,6 +174,16 @@ The studio has a Templates tab with 40 general and category designs (social post
 - **Photos in templates**: 44 templates have a photo area (on dark and brand-coloured designs the photo sits under a wash of that colour so the text stays readable), and every pack opens with a full-bleed photo post and ends with a photo story. Owners can upload their own photo (scaled to 1600 px JPEG in the browser) or generate one from a short English description; the request type `photo` sends a photography prompt for the business type, without the brand name, to the image provider (Cloudflare FLUX on the free tier). The editor shows a large preview with photo, text and visual background controls.
 - **Edit memory** (Describe): the last four edits are sent with each request, so "undo", "go back" or "like before but wider" work.
 
+## Run it on your computer (VS Code)
+
+Needs Node.js 22 or newer. In the project folder:
+
+```bash
+npm run go
+```
+
+This installs every library (website and API) and starts both; open http://localhost:5173. Without keys the studio runs in sample mode. For the AI, copy `server/.env.example` to `server/.env` and fill in the keys, and set `VITE_API_URL=http://localhost:8787` in a root `.env`. Next time, `npm run all` starts both without reinstalling. Ctrl+C stops everything.
+
 ## Deployment
 
 ### Everything on Netlify (recommended)

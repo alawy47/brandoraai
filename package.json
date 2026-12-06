@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "go": "npm run setup && npm run all",
+    "setup": "npm install && npm --prefix server install",
+    "all": "node scripts/dev-all.mjs",
     "dev": "vite",
     "api": "npm --prefix server run dev",
     "build": "vite build",
