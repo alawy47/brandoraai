@@ -2,7 +2,7 @@
 // Functions (netlify/functions) call these with the same inputs and get the same results.
 import { BrandResult, LogoList, LogoPatch, BriefInput, TemplateCopy, SymbolIdeas, normalizeLogo, normalizeFonts } from '../lib/schemas.js';
 import { cleanSymbolPath } from '../lib/svgClean.js';
-import { SYSTEM, brandPrompt, directionsPrompt, refinePrompt, mockupPrompt, symbolPrompt, templateCopyPrompt, symbolIdeasPrompt } from '../lib/prompts.js';
+import { SYSTEM, brandPrompt, directionsPrompt, refinePrompt, mockupPrompt, symbolPrompt, templateCopyPrompt, symbolIdeasPrompt, photoPrompt } from '../lib/prompts.js';
 
 // Anthropic's SDK refuses non-streaming requests that could run past 10 minutes (about 21,000 output tokens or more),
 // so keep every request below that.
@@ -80,6 +80,12 @@ export function createHandlers(registry) {
       if (!ok.length) throw results[0].reason;
       return { custom: ok[0].option, options: ok.map((r) => r.option), providers: ok[0].providers };
     },
+    /** A photograph for a template (food, product, interior…), from a short English description. */
+    async photo({ input, subject, palette }) {
+      if (!input?.category || !String(subject || '').trim()) throw new InputError('Describe the photo you want.');
+      const out = await registry.run('image', { prompt: photoPrompt({ input, subject: String(subject).slice(0, 400), palette: String(palette || '').slice(0, 200) }), size: '1024x1024' });
+      return { image: dataUrl(out.image), provider: out.provider };
+    },
     /** Three symbol ideas from the brief and the chosen concept. */
     async symbolIdeas({ input, concept }) {
       if (!input?.name) throw new InputError('Send the brief.');
@@ -126,7 +132,7 @@ export function createHandlers(registry) {
 }
 
 /** Job types that run in the background (long AI calls). */
-export const JOB_TYPES = ['brand', 'directions', 'refine', 'symbol', 'mockup', 'edit', 'templates', 'symbolIdeas'];
+export const JOB_TYPES = ['brand', 'directions', 'refine', 'symbol', 'mockup', 'edit', 'templates', 'symbolIdeas', 'photo'];
 
 /** A message that is safe to show users; provider details stay in the logs. */
 export function publicError(e) {

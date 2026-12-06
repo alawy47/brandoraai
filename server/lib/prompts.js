@@ -97,3 +97,12 @@ export const symbolIdeasPrompt = (input, concept) => `${briefText(input)}
 ${conceptText(concept)}
 
 Suggest exactly 3 different ideas for a simple logo symbol for this brand. Each must be drawable as one flat black pictogram (an object, a shape or a combination of two simple things), meaningful for the brand, not a cliché, and clearly different from the other two. Give a short label in the brand language and an English prompt for the image model. In the English prompt, name plain objects and geometric shapes (arch, cup, star, circle, leaf…); avoid words about bodies, curves touching, slits, gaps or openings between rounded forms, because image safety filters misread them and refuse the drawing.`;
+
+// A photograph for a template. The brand name is left out so the model does not print text into the picture.
+export const photoPrompt = ({ input, subject, palette }) => {
+  const cat = CATEGORIES.find((c) => c.id === input.category)?.en?.toLowerCase() || 'premium';
+  return `Professional commercial photograph for a ${cat} brand campaign: ${subject}. `
+    + 'Premium editorial style, natural soft light, shallow depth of field, clean composition with calm empty space for a headline. '
+    + `${palette ? `Colour mood that suits this palette: ${palette}. ` : ''}`
+    + 'Photorealistic, sharp, high detail. No text, no letters, no logos, no labels, no watermark.';
+};

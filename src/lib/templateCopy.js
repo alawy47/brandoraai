@@ -28,6 +28,8 @@ const COPY = {
   invoice: { en: { kicker: 'Invoice', headline: 'INV-0042', sub: 'Bill to: Layla Haddad', items: 'Brand identity | 4200\nSocial templates | 1200\nPrint set | 900', cta: 'Payment due in 14 days' }, ar: { kicker: 'فاتورة', headline: 'INV-0042', sub: 'الفاتورة إلى: ليلى حداد', items: 'هوية العلامة | ٤٢٠٠\nقوالب السوشال | ١٢٠٠\nالمطبوعات | ٩٠٠', cta: 'الدفع خلال ١٤ يومًا' } },
   giftcard: { en: { kicker: 'Gift card', big: '100', headline: 'For someone special', sub: 'Valid for 12 months' }, ar: { kicker: 'بطاقة هدية', big: '١٠٠', headline: 'لشخص مميز', sub: 'صالحة لمدة ١٢ شهرًا' } },
   signature: { en: {}, ar: {} },
+  photopost: { en: { kicker: 'New', headline: 'Made with care, every day', sub: 'Come and see what is new this week.', cta: 'Visit us' }, ar: { kicker: 'جديد', headline: 'نصنعه بعناية كل يوم', sub: 'تعال وشوف الجديد هذا الأسبوع.', cta: 'زورونا' } },
+  photostory: { en: { kicker: 'Today', headline: 'Fresh from us to you', sub: 'Tap to see more', cta: 'Swipe up' }, ar: { kicker: 'اليوم', headline: 'طازج منّا إليك', sub: 'اضغط لترى المزيد', cta: 'اسحب للأعلى' } },
   thankscard: { en: { kicker: 'With thanks', headline: 'Thank you for your order', sub: 'We hope it brings you joy.' }, ar: { kicker: 'مع الامتنان', headline: 'شكرًا على طلبك', sub: 'نتمنى أن يسعدك.' } },
 };
 

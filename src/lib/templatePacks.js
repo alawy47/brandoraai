@@ -135,9 +135,12 @@ const STORY_COPY = {
   'tipstory:education': T({ kicker: 'Study tip', headline: 'Three habits that help you learn', items: 'Study in short bursts\nTeach it to someone\nSleep before the exam' }, { kicker: 'نصيحة دراسية', headline: 'ثلاث عادات تساعدك على التعلّم', items: 'ادرس على فترات قصيرة\nاشرحه لغيرك\nنَم قبل الاختبار' }),
 };
 
-export const packIds = (category) => [...Object.keys(PACKS[category] || {}), ...(STORY_SETS[category] || []).filter((id) => !(PACKS[category] || {})[id])];
+// Every pack opens with the photo post and ends with the photo story; their text comes from the pack's first design.
+export const packIds = (category) => (PACKS[category] ? ['photopost', ...Object.keys(PACKS[category]), ...(STORY_SETS[category] || []).filter((id) => !PACKS[category][id]), 'photostory'] : []);
+const PHOTO_IDS = new Set(['photopost', 'photostory']);
 export const packCopy = (category, id, lang) => {
-  const entry = PACKS[category]?.[id] || STORY_COPY[`${id}:${category}`] || PACKS[category]?.[STORY_FROM[id]];
+  const first = Object.keys(PACKS[category] || {})[0];
+  const entry = PACKS[category]?.[id] || STORY_COPY[`${id}:${category}`] || PACKS[category]?.[STORY_FROM[id]] || (PHOTO_IDS.has(id) ? PACKS[category]?.[first] : undefined);
   return { ...(entry?.[lang === 'ar' ? 'ar' : 'en'] || {}) };
 };
 

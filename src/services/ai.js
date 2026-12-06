@@ -160,6 +160,14 @@ export async function generateCustomSymbol({ project, idea, direction, count = 1
 // The parts of a concept the language model needs to write in the brand's voice.
 const conceptBrief = (c = {}) => ({ title: c.title, tagline: c.tagline, summary: c.summary, voice: c.voice, values: c.values });
 
+/** A photograph for a template, from an English description: returns a data URL (JPEG). */
+export async function generatePhoto({ project, concept, subject, token }) {
+  await ensureProbed();
+  if (!caps.image) throw new Error('Connect an image provider to generate photos.');
+  const palette = concept.palette.map((c) => `${c.role} ${c.hex}`).join(', ');
+  return (await runTask('photo', { input: project.input, subject, palette }, { token })).image;
+}
+
 /** Three symbol ideas from the brief and the chosen concept: [{ label, prompt }]. */
 export async function suggestSymbolIdeas({ project, concept, token }) {
   await ensureProbed();

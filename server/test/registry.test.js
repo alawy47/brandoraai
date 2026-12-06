@@ -288,3 +288,14 @@ test('refine keeps a custom symbol and never sends its path data to the model', 
   assert.deepEqual(r.patch, { weight: 800 });
   assert.ok(!prompt.includes('M 1 1 L 9 9'), 'path data is not in the prompt');
 });
+
+test('photo: returns a data URL and keeps the brand name out of the image prompt', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  let prompt = '';
+  const registry = { run: async (task, input) => { prompt = input.prompt; return { provider: 'cloudflare', image: { b64: 'QUJD', mime: 'image/jpeg' } }; } };
+  const r = await createHandlers(registry).photo({ input: { name: 'Najd Kitchen', category: 'restaurant' }, subject: 'slow-cooked lamb with saffron rice', palette: 'deep red, gold' });
+  assert.equal(r.image, 'data:image/jpeg;base64,QUJD');
+  assert.match(prompt, /slow-cooked lamb/);
+  assert.match(prompt, /restaurant/);
+  assert.doesNotMatch(prompt, /Najd Kitchen/);
+});

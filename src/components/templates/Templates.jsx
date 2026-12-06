@@ -33,7 +33,10 @@ const Head = (c, size, extra) => ({ fontFamily: c.f.heading, fontSize: c.ar ? Ma
 const Label = (c, color, size = 15) => ({ fontSize: size, fontWeight: 700, letterSpacing: c.ar ? 0 : '0.16em', textTransform: c.ar ? 'none' : 'uppercase', color });
 const Pill = (c, text, bg, color, size = 15) => text ? <span style={{ display: 'inline-block', background: bg, color, borderRadius: 99, padding: `${size * 0.5}px ${size * 1.3}px`, fontSize: size, fontWeight: 700 }}>{text}</span> : null;
 const Rule = (color, w = 56, h = 3, extra) => <div style={{ width: w, height: h, background: color, borderRadius: 2, ...extra }} />;
-const Bg = (c, id, w, h) => <Background styleId={id} concept={c.concept} name={c.name} w={w} h={h} style={{ position: 'absolute', inset: 0 }} />;
+// A photo (uploaded by the owner or generated) fills the frame; without one the brand pattern does.
+const Pic = (src, style) => <img src={src} alt="" draggable={false} style={{ display: 'block', objectFit: 'cover', ...style }} />;
+const Bg = (c, id, w, h, photo) => (photo ? <>{Pic(photo, { position: 'absolute', inset: 0, width: '100%', height: '100%' })}<div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.35))' }} /></>
+  : <Background styleId={id} concept={c.concept} name={c.name} w={w} h={h} style={{ position: 'absolute', inset: 0 }} />);
 const Plate = (c, id, style, children) => <div style={{ background: plateColor(id, c.concept.palette), borderRadius: 18, backdropFilter: 'blur(2px)', ...style }}>{children}</div>;
 // Big numbers shrink to fit the width they are given (about 0.66 em per character).
 const fit = (text, base, width, k = 0.66) => Math.max(28, Math.min(base, Math.floor(width / (String(text).length * k))));
@@ -102,14 +105,14 @@ const POSTS = {
       </div>
     </div></>),
   thanks: (c, t, bg) => Box(c, { color: toneText(c, bg), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 46 }, <>
-    {Bg(c, bg, 540, 540)}
+    {Bg(c, bg, 540, 540, t.photo)}
     {Plate(c, bg, { position: 'relative', padding: '46px 40px', textAlign: 'center', width: '100%' }, <>
       <div style={{ display: 'flex', justifyContent: 'center' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 40, 'horizontal', 220)}</div>
       <div style={{ ...Label(c, toneText(c, bg), 15), opacity: 0.75, marginTop: 26 }}>{t.kicker}</div>
       <div style={Head(c, 78, { marginTop: 8 })}>{t.headline}</div>
       <div style={{ fontSize: 19, opacity: 0.85, marginTop: 14, lineHeight: 1.45 }}>{t.sub}</div></>)}</>),
   bgquote: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 46, display: 'flex', flexDirection: 'column' }, <>
-    {Bg(c, bg, 540, 540)}
+    {Bg(c, bg, 540, 540, t.photo)}
     {Plate(c, bg, { position: 'relative', marginTop: 'auto', padding: '34px 34px 30px' }, <>
       <div style={{ fontFamily: c.f.heading, fontSize: 90, lineHeight: 0.6, color: c.P.accent, height: 40 }}>{c.ar ? '”' : '“'}</div>
       <div style={Head(c, 40, { fontWeight: 600, letterSpacing: c.ar ? 0 : '-0.01em' })}>{t.headline}</div>
@@ -142,7 +145,7 @@ const POSTS = {
 // ---- 4:5 carousel cover (540 × 675) ------------------------------------------------------------------------------
 const PORTRAIT = {
   carousel: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 46, display: 'flex', flexDirection: 'column' }, <>
-    {Bg(c, bg, 540, 675)}
+    {Bg(c, bg, 540, 675, t.photo)}
     <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 36, 'horizontal', 220)}<span style={Label(c, toneText(c, bg), 13)}>{t.kicker}</span></div>
     {Plate(c, bg, { position: 'relative', marginTop: 'auto', padding: '36px 34px' }, <>
       <div style={Head(c, 64)}>{t.headline}</div>
@@ -155,7 +158,7 @@ const PORTRAIT = {
 // ---- stories (270 × 480) ---------------------------------------------------------------------------------------
 const STORIES = {
   qstory: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 26, display: 'flex', flexDirection: 'column' }, <>
-    {Bg(c, bg, 270, 480)}
+    {Bg(c, bg, 270, 480, t.photo)}
     <div style={{ position: 'relative' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 24, 'horizontal', 150)}</div>
     {Plate(c, bg, { position: 'relative', margin: 'auto 0', padding: '26px 22px' }, <>
       <div style={{ fontFamily: c.f.heading, fontSize: 56, lineHeight: 0.6, height: 24, color: c.P.accent }}>{c.ar ? '”' : '“'}</div>
@@ -191,7 +194,7 @@ const STORIES = {
         </div>); })}
     </div></>),
   announce: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 26, display: 'flex', flexDirection: 'column' }, <>
-    {Bg(c, bg, 270, 480)}
+    {Bg(c, bg, 270, 480, t.photo)}
     <div style={{ position: 'relative' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 24, 'horizontal', 150)}</div>
     {Plate(c, bg, { position: 'relative', marginTop: 'auto', padding: '26px 22px' }, <>
       <div style={Label(c, c.P.accent, 11)}>{t.kicker}</div>
@@ -214,7 +217,7 @@ const STORIES = {
 const contactLine = (c) => [c.card.phone, c.card.email, c.card.web].filter(Boolean);
 const PRINT = {
   poster: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 38, display: 'flex', flexDirection: 'column' }, <>
-    {Bg(c, bg, 420, 594)}
+    {Bg(c, bg, 420, 594, t.photo)}
     <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 34, 'horizontal', 190)}<span style={Label(c, toneText(c, bg), 11)}>{t.cta}</span></div>
     {Plate(c, bg, { position: 'relative', marginTop: 'auto', padding: '34px 30px' }, <>
       <div style={Label(c, c.P.accent, 13)}>{t.kicker}</div>
@@ -280,7 +283,7 @@ const PRINT = {
       <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: `3px solid ${c.P.accent}`, fontSize: 12, opacity: 0.75, display: 'flex', justifyContent: 'space-between' }}><span>{t.cta}</span><span dir="ltr">{c.card.email}</span></div></>);
   },
   giftcard: (c, t, bg) => Box(c, { color: toneText(c, bg), padding: 28, display: 'flex', flexDirection: 'column', borderRadius: 18 }, <>
-    {Bg(c, bg, 504, 288)}
+    {Bg(c, bg, 504, 288, t.photo)}
     <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>{Logo(c, findBg(bg).tone === 'light' ? 'primary' : findBg(bg).tone === 'dark' ? 'inverse' : 'onPrimary', 30, 'horizontal', 170)}<span style={Label(c, toneText(c, bg), 11)}>{t.kicker}</span></div>
     <div style={{ position: 'relative', marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
       {Plate(c, bg, { padding: '12px 20px' }, <><div style={Head(c, 66, { lineHeight: 1 })}>{t.big}</div></>)}
@@ -312,9 +315,10 @@ const rowsOf = (t, max = 6) => lines(t.items).slice(0, max).map(pair);
 
 const PACK = {
   dish: (c, t) => Box(c, { background: c.P.dark, color: c.P.light, padding: 46, display: 'flex', flexDirection: 'column' }, <>
+    {t.photo ? Pic(t.photo, { position: 'absolute', width: 400, height: 400, borderRadius: '50%', insetInlineEnd: -120, top: 56, boxShadow: '0 30px 60px -20px rgba(0,0,0,.6)' }) : <>
     <div style={{ position: 'absolute', width: 400, height: 400, borderRadius: '50%', background: c.P.secondary, insetInlineEnd: -120, top: 56 }} />
     <div style={{ position: 'absolute', width: 300, height: 300, borderRadius: '50%', border: `2px dashed ${withAlpha(c.P.dark, 0.45)}`, insetInlineEnd: -70, top: 106 }} />
-    <MarkOnly concept={c.concept} name={c.name} variant="primary" size={150} style={{ position: 'absolute', insetInlineEnd: 20, top: 181 }} />
+    <MarkOnly concept={c.concept} name={c.name} variant="primary" size={150} style={{ position: 'absolute', insetInlineEnd: 20, top: 181 }} /></>}
     <div style={{ position: 'relative' }}>{Logo(c, 'inverse', 34, 'horizontal', 200)}</div>
     <div style={{ position: 'absolute', insetInlineEnd: 38, top: 38, width: 108, height: 108, borderRadius: '50%', background: c.P.accent, color: c.P.dark, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: c.f.heading, fontWeight: 800, fontSize: 32, transform: 'rotate(8deg)' }}>{t.big}</div>
     <div style={{ marginTop: 'auto', position: 'relative', maxWidth: 240 }}>
@@ -349,10 +353,10 @@ const PACK = {
       <div style={{ marginTop: 16, fontSize: 15, opacity: 0.7 }}>{t.sub}</div>
     </div></>),
   showcase: (c, t) => Box(c, { background: c.P.light, color: c.P.dark, padding: 46, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }, <>
-    <div style={{ position: 'absolute', top: 0, insetInline: 0, height: 330, background: c.P.secondary, opacity: 0.55 }} />
-    <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>{Logo(c, 'primary', 30, 'horizontal', 180)}<span style={Label(c, c.P.primary, 12)}>{t.kicker}</span></div>
-    <div style={{ position: 'relative', width: 170, height: 200, marginTop: 22, borderRadius: '90px 90px 22px 22px', background: c.P.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 30px 40px -18px ${withAlpha(c.P.dark, 0.45)}` }}><MarkOnly concept={c.concept} name={c.name} variant="onPrimary" size={88} /></div>
-    <div style={{ position: 'relative', width: 280, height: 22, borderRadius: '50%', background: withAlpha(c.P.dark, 0.18), marginTop: -8 }} />
+    {t.photo ? Pic(t.photo, { position: 'absolute', top: 0, insetInline: 0, width: '100%', height: 330 }) : <div style={{ position: 'absolute', top: 0, insetInline: 0, height: 330, background: c.P.secondary, opacity: 0.55 }} />}
+    <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...(t.photo ? { background: withAlpha(c.P.light, 0.9), borderRadius: 99, padding: '8px 16px', margin: '-8px -12px 0' } : {}) }}>{Logo(c, 'primary', 30, 'horizontal', 180)}<span style={Label(c, c.P.primary, 12)}>{t.kicker}</span></div>
+    {!t.photo && <><div style={{ position: 'relative', width: 170, height: 200, marginTop: 22, borderRadius: '90px 90px 22px 22px', background: c.P.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 30px 40px -18px ${withAlpha(c.P.dark, 0.45)}` }}><MarkOnly concept={c.concept} name={c.name} variant="onPrimary" size={88} /></div>
+    <div style={{ position: 'relative', width: 280, height: 22, borderRadius: '50%', background: withAlpha(c.P.dark, 0.18), marginTop: -8 }} /></>}
     <div style={{ position: 'absolute', top: 126, insetInlineEnd: 56, width: 92, height: 92, borderRadius: '50%', background: c.P.accent, color: c.P.dark, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: c.f.heading, fontWeight: 800, fontSize: 26 }}>{t.big}</div>
     <div style={{ position: 'relative', marginTop: 'auto' }}>
       <div style={Head(c, 42)}>{t.headline}</div>
@@ -400,9 +404,9 @@ const PACK = {
     </div></>),
   listing: (c, t) => Box(c, { background: c.P.light, color: c.P.dark, display: 'flex', flexDirection: 'column' }, <>
     <div style={{ height: 250, background: c.P.secondary, position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', width: 120, height: 120, borderRadius: '50%', background: c.P.accent, insetInlineEnd: 60, top: 40, opacity: 0.9 }} />
-      {[[40, 150, 90], [120, 110, 120], [218, 170, 80], [310, 90, 140], [408, 140, 100]].map(([x, h, w], i) => <div key={i} style={{ position: 'absolute', bottom: 0, left: x, width: w, height: h, background: i % 2 ? c.P.primary : c.P.dark, borderRadius: '6px 6px 0 0' }}>{[0, 1, 2, 3].map((r) => <div key={r} style={{ position: 'absolute', top: 16 + r * 26, left: 12, right: 12, height: 10, background: withAlpha(c.P.light, 0.22), borderRadius: 2 }} />)}</div>)}
-      <div style={{ position: 'absolute', top: 24, insetInlineStart: 28 }}>{Logo(c, 'primary', 30, 'horizontal', 180)}</div>
+      {t.photo ? Pic(t.photo, { position: 'absolute', inset: 0, width: '100%', height: '100%' }) : <><div style={{ position: 'absolute', width: 120, height: 120, borderRadius: '50%', background: c.P.accent, insetInlineEnd: 60, top: 40, opacity: 0.9 }} />
+      {[[40, 150, 90], [120, 110, 120], [218, 170, 80], [310, 90, 140], [408, 140, 100]].map(([x, h, w], i) => <div key={i} style={{ position: 'absolute', bottom: 0, left: x, width: w, height: h, background: i % 2 ? c.P.primary : c.P.dark, borderRadius: '6px 6px 0 0' }}>{[0, 1, 2, 3].map((r) => <div key={r} style={{ position: 'absolute', top: 16 + r * 26, left: 12, right: 12, height: 10, background: withAlpha(c.P.light, 0.22), borderRadius: 2 }} />)}</div>)}</>}
+      <div style={{ position: 'absolute', top: 24, insetInlineStart: 28, ...(t.photo ? { background: withAlpha(c.P.light, 0.92), borderRadius: 99, padding: '6px 14px' } : {}) }}>{Logo(c, 'primary', 30, 'horizontal', 180)}</div>
       <div style={{ position: 'absolute', top: 24, insetInlineEnd: 28, ...Label(c, c.P.dark, 12), background: c.P.light, borderRadius: 99, padding: '7px 14px' }}>{t.kicker}</div>
     </div>
     <div style={{ padding: '26px 36px 32px', flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -462,7 +466,7 @@ const PACK = {
     <div style={{ position: 'absolute', inset: 16, border: `1px solid ${withAlpha(c.P.dark, 0.35)}` }} />
     <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px' }}>{Logo(c, 'primary', 28, 'horizontal', 170)}<span style={Label(c, c.P.primary, 11)}>{t.kicker}</span></div>
     <div style={{ position: 'relative', margin: '26px auto 0', width: 300, height: 300, borderRadius: '50% 50% 0 0', background: c.P.secondary, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}>
-      <MarkOnly concept={c.concept} name={c.name} variant="primary" size={210} style={{ marginBottom: 30, opacity: 0.9 }} /></div>
+      {t.photo ? Pic(t.photo, { width: '100%', height: '100%' }) : <MarkOnly concept={c.concept} name={c.name} variant="primary" size={210} style={{ marginBottom: 30, opacity: 0.9 }} />}</div>
     <div style={{ position: 'relative', textAlign: 'center', marginTop: 'auto', padding: '0 10px 12px' }}>
       <div style={Head(c, 62, { fontWeight: 500, letterSpacing: c.ar ? 0 : '-0.03em' })}>{t.headline}</div>
       <div style={{ fontSize: 16, opacity: 0.65, margin: '8px 0 16px' }}>{t.sub}</div>
@@ -482,8 +486,8 @@ const PACK_STORIES = {
   dishstory: (c, t) => Box(c, { background: c.P.dark, color: c.P.light, padding: 24, display: 'flex', flexDirection: 'column' }, <>
     {top(c, 'inverse', t.kicker, c.P.accent)}
     <div style={{ position: 'relative', margin: '22px auto 0', width: 214, height: 214, borderRadius: '50%', background: c.P.secondary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ position: 'absolute', inset: 18, borderRadius: '50%', border: `2px dashed ${withAlpha(c.P.dark, 0.4)}` }} />
-      <MarkOnly concept={c.concept} name={c.name} variant="primary" size={96} />
+      {t.photo ? Pic(t.photo, { position: 'absolute', inset: 0, width: '100%', height: '100%', borderRadius: '50%' }) : <><div style={{ position: 'absolute', inset: 18, borderRadius: '50%', border: `2px dashed ${withAlpha(c.P.dark, 0.4)}` }} />
+      <MarkOnly concept={c.concept} name={c.name} variant="primary" size={96} /></>}
       <div style={{ position: 'absolute', insetInlineEnd: -8, bottom: 0, width: 68, height: 68, borderRadius: '50%', background: c.P.accent, color: c.P.dark, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: c.f.heading, fontWeight: 800, fontSize: 24, transform: 'rotate(8deg)' }}>{t.big}</div>
     </div>
     <div style={{ marginTop: 'auto', textAlign: 'center' }}>
@@ -510,7 +514,7 @@ const PACK_STORIES = {
   lookstory: (c, t) => Box(c, { background: c.P.light, color: c.P.dark, padding: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }, <>
     <div style={{ position: 'absolute', inset: 12, border: `1px solid ${withAlpha(c.P.dark, 0.3)}` }} />
     <div style={{ position: 'relative', alignSelf: 'stretch', padding: '6px 8px' }}>{top(c, 'primary', t.kicker, c.P.primary)}</div>
-    <div style={{ position: 'relative', marginTop: 18, width: 210, height: 250, borderRadius: '105px 105px 0 0', background: c.P.secondary, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}><MarkOnly concept={c.concept} name={c.name} variant="primary" size={160} style={{ marginBottom: 24 }} /></div>
+    <div style={{ position: 'relative', marginTop: 18, width: 210, height: 250, borderRadius: '105px 105px 0 0', background: c.P.secondary, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}>{t.photo ? Pic(t.photo, { width: '100%', height: '100%' }) : <MarkOnly concept={c.concept} name={c.name} variant="primary" size={160} style={{ marginBottom: 24 }} />}</div>
     <div style={{ position: 'relative', marginTop: 'auto', paddingBottom: 14 }}>
       <div style={Head(c, 40, { fontWeight: 500 })}>{t.headline}</div>
       <div style={{ fontSize: 13, opacity: 0.65, margin: '8px 0 14px' }}>{t.sub}</div>
@@ -527,10 +531,10 @@ const PACK_STORIES = {
     </div>
     <div style={{ position: 'relative', textAlign: 'center' }}>{Pill(c, t.cta, c.P.dark, c.P.light, 13)}</div></>),
   productstory: (c, t) => Box(c, { background: c.P.light, color: c.P.dark, padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }, <>
-    <div style={{ position: 'absolute', top: 0, insetInline: 0, height: 300, background: c.P.secondary, opacity: 0.55 }} />
-    <div style={{ position: 'relative', alignSelf: 'stretch' }}>{top(c, 'primary', t.kicker, c.P.primary)}</div>
-    <div style={{ position: 'relative', width: 140, height: 170, marginTop: 38, borderRadius: '70px 70px 18px 18px', background: c.P.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 26px 34px -16px ${withAlpha(c.P.dark, 0.45)}` }}><MarkOnly concept={c.concept} name={c.name} variant="onPrimary" size={72} /></div>
-    <div style={{ position: 'relative', width: 220, height: 18, borderRadius: '50%', background: withAlpha(c.P.dark, 0.18), marginTop: -6 }} />
+    {t.photo ? Pic(t.photo, { position: 'absolute', top: 0, insetInline: 0, width: '100%', height: 300 }) : <div style={{ position: 'absolute', top: 0, insetInline: 0, height: 300, background: c.P.secondary, opacity: 0.55 }} />}
+    <div style={{ position: 'relative', alignSelf: 'stretch', ...(t.photo ? { background: withAlpha(c.P.light, 0.9), borderRadius: 99, padding: '5px 12px' } : {}) }}>{top(c, 'primary', t.kicker, c.P.primary)}</div>
+    {!t.photo && <><div style={{ position: 'relative', width: 140, height: 170, marginTop: 38, borderRadius: '70px 70px 18px 18px', background: c.P.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 26px 34px -16px ${withAlpha(c.P.dark, 0.45)}` }}><MarkOnly concept={c.concept} name={c.name} variant="onPrimary" size={72} /></div>
+    <div style={{ position: 'relative', width: 220, height: 18, borderRadius: '50%', background: withAlpha(c.P.dark, 0.18), marginTop: -6 }} /></>}
     <div style={{ position: 'absolute', top: 108, insetInlineEnd: 26, width: 74, height: 74, borderRadius: '50%', background: c.P.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: c.f.heading, fontWeight: 800, fontSize: 22 }}>{t.big}</div>
     <div style={{ position: 'relative', marginTop: 'auto' }}>
       <div style={Head(c, 34)}>{t.headline}</div>
@@ -559,8 +563,8 @@ const PACK_STORIES = {
     <div style={{ textAlign: 'center' }}>{Pill(c, t.cta, c.P.light, c.P.primary, 12.5)}</div></>),
   listingstory: (c, t) => Box(c, { background: c.P.light, color: c.P.dark, display: 'flex', flexDirection: 'column' }, <>
     <div style={{ height: 210, background: c.P.secondary, position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', width: 90, height: 90, borderRadius: '50%', background: c.P.accent, insetInlineEnd: 30, top: 38 }} />{skyline(c, 270, 170)}
-      <div style={{ position: 'absolute', top: 20, insetInlineStart: 22 }}>{Logo(c, 'primary', 22, 'horizontal', 130)}</div></div>
+      {t.photo ? Pic(t.photo, { position: 'absolute', inset: 0, width: '100%', height: '100%' }) : <><div style={{ position: 'absolute', width: 90, height: 90, borderRadius: '50%', background: c.P.accent, insetInlineEnd: 30, top: 38 }} />{skyline(c, 270, 170)}</>}
+      <div style={{ position: 'absolute', top: 20, insetInlineStart: 22, ...(t.photo ? { background: withAlpha(c.P.light, 0.92), borderRadius: 99, padding: '4px 10px' } : {}) }}>{Logo(c, 'primary', 22, 'horizontal', 130)}</div></div>
     <div style={{ padding: '18px 22px 22px', flex: 1, display: 'flex', flexDirection: 'column' }}>
       <div style={Label(c, c.P.primary, 10)}>{t.kicker}</div><div style={Head(c, 28, { marginTop: 6 })}>{t.headline}</div><div style={{ fontSize: 12.5, opacity: 0.65, marginTop: 6 }}>{t.sub}</div>
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>{rowsOf(t, 3).map(([a, b], i) => <div key={i} style={{ flex: 1, border: `1px solid ${withAlpha(c.P.dark, 0.14)}`, borderRadius: 10, padding: '8px 10px' }}><div style={{ fontFamily: c.f.heading, fontSize: 19, fontWeight: 700 }}>{a}</div><div style={{ fontSize: 10, opacity: 0.6 }}>{b}</div></div>)}</div>
@@ -612,6 +616,30 @@ const PACK_STORIES = {
     <div style={{ textAlign: 'center', fontSize: 12, opacity: 0.7, marginBottom: 10 }}>{t.sub}</div>{Foot(c)}</>),
 };
 
+// ---- photo-first designs: a full-bleed photograph with the brand on top -------------------------------------------
+const PHOTO = {
+  photopost: (c, t, bg) => Box(c, { color: '#fff', padding: 40, display: 'flex', flexDirection: 'column' }, <>
+    {t.photo ? Pic(t.photo, { position: 'absolute', inset: 0, width: '100%', height: '100%' }) : Bg(c, bg, 540, 540)}
+    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%)' }} />
+    <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>{Logo(c, 'white', 32, 'horizontal', 200)}{t.kicker && <span style={{ ...Label(c, c.P.dark, 11), background: c.P.accent, borderRadius: 99, padding: '7px 13px' }}>{t.kicker}</span>}</div>
+    <div style={{ position: 'relative', marginTop: 'auto' }}>
+      <div style={Head(c, 54, { textShadow: '0 2px 18px rgba(0,0,0,.35)' })}>{t.headline}</div>
+      {t.sub && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 10, maxWidth: 400, lineHeight: 1.45 }}>{t.sub}</div>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 }}>{Pill(c, t.cta, '#fff', c.P.dark, 15)}<span dir="ltr" style={{ fontSize: 13, opacity: 0.8 }}>{c.handle}</span></div>
+    </div></>),
+  photostory: (c, t, bg) => Box(c, { color: '#fff', padding: 22, display: 'flex', flexDirection: 'column' }, <>
+    {t.photo ? Pic(t.photo, { position: 'absolute', inset: 0, width: '100%', height: '100%' }) : Bg(c, bg, 270, 480)}
+    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.4) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 50%, rgba(0,0,0,.82) 100%)' }} />
+    <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>{Logo(c, 'white', 22, 'horizontal', 140)}</div>
+    <div style={{ position: 'relative', marginTop: 'auto', textAlign: 'center' }}>
+      {t.kicker && <span style={{ ...Label(c, c.P.dark, 9.5), background: c.P.accent, borderRadius: 99, padding: '5px 11px', display: 'inline-block' }}>{t.kicker}</span>}
+      <div style={Head(c, 34, { marginTop: 12, textShadow: '0 2px 14px rgba(0,0,0,.35)' })}>{t.headline}</div>
+      {t.sub && <div style={{ fontSize: 13, opacity: 0.9, marginTop: 8, lineHeight: 1.45 }}>{t.sub}</div>}
+      <div style={{ marginTop: 16 }}>{Pill(c, t.cta, '#fff', c.P.dark, 12)}</div>
+      <div dir="ltr" style={{ fontSize: 10.5, opacity: 0.7, marginTop: 12 }}>{c.handle}</div>
+    </div></>),
+};
+
 // ---- category print pieces ---------------------------------------------------------------------------------------
 const PACK_PRINT = {
   loyalty: (c, t) => Box(c, { background: c.P.primary, color: c.P.light, padding: 26, display: 'flex', flexDirection: 'column', borderRadius: 16 }, <>
@@ -645,55 +673,58 @@ export const TEMPLATES = [
   { id: 'menu', group: 'post', en: 'Menu', ar: 'قائمة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items') },
   { id: 'giveaway', group: 'post', en: 'Giveaway', ar: 'مسابقة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'hiring', group: 'post', en: 'Hiring', ar: 'وظيفة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
-  { id: 'thanks', group: 'post', en: 'Thank you', ar: 'شكرًا', w: 540, h: 540, ratio: 2, bg: true, fields: f('kicker', 'headline', 'sub') },
-  { id: 'bgquote', group: 'post', en: 'Quote on pattern', ar: 'اقتباس على نقش', w: 540, h: 540, ratio: 2, bg: true, fields: f('headline', 'sub') },
+  { id: 'thanks', photo: true, group: 'post', en: 'Thank you', ar: 'شكرًا', w: 540, h: 540, ratio: 2, bg: true, fields: f('kicker', 'headline', 'sub') },
+  { id: 'bgquote', photo: true, group: 'post', en: 'Quote on pattern', ar: 'اقتباس على نقش', w: 540, h: 540, ratio: 2, bg: true, fields: f('headline', 'sub') },
   { id: 'feature', group: 'post', en: 'Four features', ar: 'أربع مزايا', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items') },
   { id: 'split', group: 'post', en: 'Split announcement', ar: 'إعلان مقسوم', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'cta') },
-  { id: 'carousel', group: 'post', en: 'Carousel cover (4:5)', ar: 'غلاف سلايدات (٤:٥)', w: 540, h: 675, ratio: 2, bg: true, fields: f('kicker', 'headline', 'sub') },
-  { id: 'qstory', group: 'story', en: 'Quote story', ar: 'ستوري اقتباس', w: 270, h: 480, ratio: 4, bg: true, fields: f('headline', 'sub') },
+  { id: 'carousel', photo: true, group: 'post', en: 'Carousel cover (4:5)', ar: 'غلاف سلايدات (٤:٥)', w: 540, h: 675, ratio: 2, bg: true, fields: f('kicker', 'headline', 'sub') },
+  { id: 'qstory', photo: true, group: 'story', en: 'Quote story', ar: 'ستوري اقتباس', w: 270, h: 480, ratio: 4, bg: true, fields: f('headline', 'sub') },
   { id: 'countdown', group: 'story', en: 'Countdown', ar: 'عدّ تنازلي', w: 270, h: 480, ratio: 4, fields: f('kicker', 'big', 'headline', 'cta') },
   { id: 'tipstory', group: 'story', en: 'Tips', ar: 'نصائح', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items') },
   { id: 'menustory', group: 'story', en: 'Menu story', ar: 'ستوري قائمة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items') },
-  { id: 'announce', group: 'story', en: 'Announcement', ar: 'إعلان', w: 270, h: 480, ratio: 4, bg: true, fields: f('kicker', 'headline', 'sub', 'cta') },
+  { id: 'announce', photo: true, group: 'story', en: 'Announcement', ar: 'إعلان', w: 270, h: 480, ratio: 4, bg: true, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'qa', group: 'story', en: 'Questions box', ar: 'صندوق أسئلة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub') },
-  { id: 'poster', group: 'print', en: 'Poster (A-series)', ar: 'بوستر', w: 420, h: 594, ratio: 4, bg: true, fields: f('kicker', 'headline', 'sub', 'cta') },
+  { id: 'poster', photo: true, group: 'print', en: 'Poster (A-series)', ar: 'بوستر', w: 420, h: 594, ratio: 4, bg: true, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'flyer', group: 'print', en: 'Flyer', ar: 'فلاير', w: 420, h: 594, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'menuprint', group: 'print', en: 'Printed menu', ar: 'قائمة مطبوعة', w: 420, h: 594, ratio: 4, fields: f('kicker', 'headline', 'items') },
   { id: 'certificate', group: 'print', en: 'Certificate', ar: 'شهادة', w: 594, h: 420, ratio: 4, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'invoice', group: 'print', en: 'Invoice', ar: 'فاتورة', w: 420, h: 594, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
-  { id: 'giftcard', group: 'print', en: 'Gift card', ar: 'بطاقة هدية', w: 504, h: 288, ratio: 4, bg: true, fields: f('kicker', 'big', 'headline', 'sub') },
+  { id: 'giftcard', photo: true, group: 'print', en: 'Gift card', ar: 'بطاقة هدية', w: 504, h: 288, ratio: 4, bg: true, fields: f('kicker', 'big', 'headline', 'sub') },
   { id: 'thankscard', group: 'print', en: 'Thank-you card', ar: 'بطاقة شكر', w: 420, h: 300, ratio: 4, fields: f('kicker', 'headline', 'sub') },
 
+  // photo-first designs
+  { id: 'photopost', photo: true, bg: true, group: 'post', en: 'Photo post', ar: 'منشور بصورة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'cta') },
+  { id: 'photostory', photo: true, bg: true, group: 'story', en: 'Photo story', ar: 'ستوري بصورة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'cta') },
   // category designs
-  { id: 'dish', group: 'post', en: 'Dish of the day', ar: 'طبق اليوم', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
+  { id: 'dish', photo: true, group: 'post', en: 'Dish of the day', ar: 'طبق اليوم', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
   { id: 'reserve', group: 'post', en: 'Reservation', ar: 'حجز', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'delivery', group: 'post', en: 'Delivery offer', ar: 'عرض توصيل', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'hours', group: 'post', en: 'Opening hours', ar: 'ساعات العمل', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items', 'sub') },
-  { id: 'showcase', group: 'post', en: 'Product showcase', ar: 'عرض منتج', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
+  { id: 'showcase', photo: true, group: 'post', en: 'Product showcase', ar: 'عرض منتج', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
   { id: 'ingredients', group: 'post', en: 'Three key points', ar: 'ثلاث نقاط', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items') },
   { id: 'appui', group: 'post', en: 'App launch', ar: 'إطلاق تطبيق', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'changelog', group: 'post', en: 'Release notes', ar: 'ملاحظات الإصدار', w: 540, h: 540, ratio: 2, fields: f('kicker', 'big', 'headline', 'items') },
   { id: 'workout', group: 'post', en: 'Schedule', ar: 'جدول', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items', 'cta') },
-  { id: 'listing', group: 'post', en: 'Property listing', ar: 'عقار', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'big', 'cta') },
+  { id: 'listing', photo: true, group: 'post', en: 'Property listing', ar: 'عقار', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'big', 'cta') },
   { id: 'trio', group: 'post', en: 'Three numbers', ar: 'ثلاثة أرقام', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items') },
   { id: 'course', group: 'post', en: 'Course card', ar: 'بطاقة دورة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'itinerary', group: 'post', en: 'Itinerary', ar: 'برنامج الرحلة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'items', 'cta') },
   { id: 'portfolio', group: 'post', en: 'Case study', ar: 'دراسة حالة', w: 540, h: 540, ratio: 2, fields: f('kicker', 'big', 'headline', 'sub', 'items') },
   { id: 'saleBanner', group: 'post', en: 'Big offer', ar: 'عرض كبير', w: 540, h: 540, ratio: 2, fields: f('kicker', 'big', 'headline', 'sub', 'cta') },
-  { id: 'lookbook', group: 'post', en: 'Lookbook', ar: 'لوك بوك', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'cta') },
+  { id: 'lookbook', photo: true, group: 'post', en: 'Lookbook', ar: 'لوك بوك', w: 540, h: 540, ratio: 2, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'loyalty', group: 'print', en: 'Loyalty card', ar: 'بطاقة ولاء', w: 504, h: 288, ratio: 4, fields: f('kicker', 'headline', 'sub') },
   { id: 'hangtag', group: 'print', en: 'Hang tag', ar: 'بطاقة منتج', w: 220, h: 380, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'big') },
   // category stories
-  { id: 'dishstory', group: 'story', en: 'Dish story', ar: 'ستوري طبق', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
+  { id: 'dishstory', photo: true, group: 'story', en: 'Dish story', ar: 'ستوري طبق', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
   { id: 'reservestory', group: 'story', en: 'Booking story', ar: 'ستوري حجز', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'hoursstory', group: 'story', en: 'Hours story', ar: 'ستوري الدوام', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items', 'sub') },
-  { id: 'lookstory', group: 'story', en: 'Lookbook story', ar: 'ستوري لوك بوك', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'cta') },
+  { id: 'lookstory', photo: true, group: 'story', en: 'Lookbook story', ar: 'ستوري لوك بوك', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'salestory', group: 'story', en: 'Offer story', ar: 'ستوري عرض', w: 270, h: 480, ratio: 4, fields: f('kicker', 'big', 'headline', 'sub', 'cta') },
-  { id: 'productstory', group: 'story', en: 'Product story', ar: 'ستوري منتج', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
+  { id: 'productstory', photo: true, group: 'story', en: 'Product story', ar: 'ستوري منتج', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'big', 'cta') },
   { id: 'appstory', group: 'story', en: 'App story', ar: 'ستوري تطبيق', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'cta') },
   { id: 'releasestory', group: 'story', en: 'Release story', ar: 'ستوري إصدار', w: 270, h: 480, ratio: 4, fields: f('kicker', 'big', 'headline', 'items') },
   { id: 'schedulestory', group: 'story', en: 'Schedule story', ar: 'ستوري جدول', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items', 'cta') },
-  { id: 'listingstory', group: 'story', en: 'Property story', ar: 'ستوري عقار', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'big', 'cta') },
+  { id: 'listingstory', photo: true, group: 'story', en: 'Property story', ar: 'ستوري عقار', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'big', 'cta') },
   { id: 'coursestory', group: 'story', en: 'Course story', ar: 'ستوري دورة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items', 'cta') },
   { id: 'itinerarystory', group: 'story', en: 'Itinerary story', ar: 'ستوري رحلة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items', 'cta') },
   { id: 'casestory', group: 'story', en: 'Case study story', ar: 'ستوري دراسة حالة', w: 270, h: 480, ratio: 4, fields: f('kicker', 'big', 'headline', 'sub', 'items') },
@@ -704,7 +735,7 @@ export const TEMPLATES = [
 ];
 export const FIELD_LABELS = { kicker: { en: 'Label', ar: 'العنوان الصغير' }, headline: { en: 'Headline', ar: 'العنوان' }, sub: { en: 'Supporting text', ar: 'النص الداعم' }, cta: { en: 'Button / note', ar: 'الزر / ملاحظة' }, big: { en: 'Big number', ar: 'الرقم الكبير' }, items: { en: 'Lines (one per line, "name | price" for menus)', ar: 'أسطر (سطر لكل بند، و"البند | السعر" للقوائم)' } };
 
-const RENDERERS = { ...POSTS, ...PORTRAIT, ...STORIES, ...PRINT, ...PACK, ...PACK_PRINT, ...PACK_STORIES };
+const RENDERERS = { ...POSTS, ...PORTRAIT, ...STORIES, ...PRINT, ...PACK, ...PACK_PRINT, ...PACK_STORIES, ...PHOTO };
 
 export function Template({ id, project, concept, text, bg }) {
   const c = useCtx(project, concept);
