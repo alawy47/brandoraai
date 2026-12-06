@@ -10,7 +10,6 @@ import { findCategory, findPersonality } from '../data/options';
 import ConceptsTab from './studio/ConceptsTab';
 import LogoTab from './studio/LogoTab';
 import IdentityTab from './studio/IdentityTab';
-import SocialTab from './studio/SocialTab';
 import TemplatesTab from './studio/TemplatesTab';
 import MockupsTab from './studio/MockupsTab';
 import ExportTab from './studio/ExportTab';
@@ -18,15 +17,16 @@ import AssetsTab from './studio/AssetsTab';
 import { loadLibraryFont, findLibraryFont } from '../data/fontLibrary';
 import { WorkflowSteps, SampleNotice } from '../components/layout/Workflow';
 
-const TABS = ['concepts', 'logo', 'identity', 'assets', 'social', 'templates', 'mockups', 'export'];
-const VIEWS = { concepts: ConceptsTab, logo: LogoTab, identity: IdentityTab, social: SocialTab, templates: TemplatesTab, mockups: MockupsTab, export: ExportTab, assets: AssetsTab };
+const TABS = ['concepts', 'logo', 'identity', 'assets', 'templates', 'mockups', 'export'];
+const VIEWS = { concepts: ConceptsTab, logo: LogoTab, identity: IdentityTab, templates: TemplatesTab, mockups: MockupsTab, export: ExportTab, assets: AssetsTab };
 
 export default function Studio() {
   const { id } = useParams();
   const { t, pick } = useI18n();
   const { getProject, updateProject, toggleFavorite } = useProjects();
   const [params, setParams] = useSearchParams();
-  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'concepts';
+  const asked = params.get('tab') === 'social' ? 'templates' : params.get('tab'); // old links to the Social tab open Templates
+  const tab = TABS.includes(asked) ? asked : 'concepts';
   const setTab = (v) => setParams((p) => { p.set('tab', v); return p; }, { replace: true });
   const project = getProject(id);
   const [ci, setCi] = useState(project?.selected ?? 0);

@@ -101,3 +101,34 @@ export const descriptorFor = (project) => {
   const lang = isArabicText(project.input.name) || project.input.language === 'ar' ? 'ar' : 'en';
   return findCategory(project.input.category).noun[lang];
 };
+
+// The six directions that suit each kind of business best, in order. The other six stay one click away.
+const FIT = {
+  coffee: ['minimal', 'vintage', 'emblem', 'wordmark', 'lettermark', 'luxury'], restaurant: ['luxury', 'vintage', 'emblem', 'wordmark', 'minimal', 'lettermark'],
+  fashion: ['wordmark', 'luxury', 'lettermark', 'streetwear', 'minimal', 'geometric'], beauty: ['minimal', 'luxury', 'wordmark', 'abstract', 'lettermark', 'emblem'],
+  perfume: ['luxury', 'lettermark', 'emblem', 'wordmark', 'minimal', 'abstract'], jewelry: ['luxury', 'lettermark', 'emblem', 'wordmark', 'minimal', 'geometric'],
+  tech: ['geometric', 'abstract', 'futuristic', 'minimal', 'corporate', 'wordmark'], wellness: ['minimal', 'abstract', 'wordmark', 'emblem', 'geometric', 'luxury'],
+  fitness: ['streetwear', 'geometric', 'futuristic', 'emblem', 'abstract', 'corporate'], realestate: ['corporate', 'luxury', 'geometric', 'minimal', 'lettermark', 'emblem'],
+  finance: ['corporate', 'geometric', 'minimal', 'abstract', 'lettermark', 'wordmark'], education: ['emblem', 'corporate', 'minimal', 'abstract', 'wordmark', 'vintage'],
+  travel: ['emblem', 'vintage', 'minimal', 'abstract', 'luxury', 'wordmark'], agency: ['wordmark', 'geometric', 'abstract', 'minimal', 'lettermark', 'futuristic'],
+  ecommerce: ['wordmark', 'geometric', 'minimal', 'abstract', 'mascot', 'streetwear'],
+};
+// A personality can pull one more direction into the top six.
+const PERSONALITY_PICK = { playful: 'mascot', bold: 'streetwear', innovative: 'futuristic', luxury: 'luxury', trust: 'corporate', minimal: 'minimal' };
+
+/** Direction ids, best fit first: the first six are the ones shown by default. */
+export function rankDirections(project) {
+  const top = [...(FIT[project.input.category] || FIT.agency)];
+  const extra = PERSONALITY_PICK[project.input.personality];
+  if (extra && !top.includes(extra)) top.splice(5, 1, extra);
+  return [...top, ...DIRECTIONS.map((d) => d.id).filter((id) => !top.includes(id))];
+}
+
+/** Symbols that suit the business (its category marks and those of its best directions), for the default picker. */
+export function relevantMarks(project, limit = 17) {
+  const cat = findCategory(project.input.category);
+  const dirs = rankDirections(project).slice(0, 4).map(findDirection);
+  const playful = project.input.personality === 'playful';
+  const marks = [...(cat.marks || []), ...dirs.flatMap((d) => d?.marks || [])].filter((m) => m !== 'initials' && (playful || !m.startsWith('mascot')));
+  return ['initials', ...new Set(marks)].slice(0, limit + 1);
+}

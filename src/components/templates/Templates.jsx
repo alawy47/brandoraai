@@ -763,7 +763,6 @@ export const TEMPLATES = [
   { id: 'triostory', photo: true, group: 'story', en: 'Numbers story', ar: 'ستوري أرقام', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items') },
   { id: 'ingredientsstory', group: 'story', en: 'Key points story', ar: 'ستوري نقاط', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'sub', 'items') },
   { id: 'pollstory', photo: true, group: 'story', en: 'This or that', ar: 'ستوري تصويت', w: 270, h: 480, ratio: 4, fields: f('kicker', 'headline', 'items', 'sub') },
-  { id: 'signature', group: 'print', en: 'Email signature', ar: 'توقيع البريد', w: 480, h: 120, ratio: 4, fields: f() },
 ];
 export const FIELD_LABELS = { kicker: { en: 'Label', ar: 'العنوان الصغير' }, headline: { en: 'Headline', ar: 'العنوان' }, sub: { en: 'Supporting text', ar: 'النص الداعم' }, cta: { en: 'Button / note', ar: 'الزر / ملاحظة' }, big: { en: 'Big number', ar: 'الرقم الكبير' }, items: { en: 'Lines (one per line, "name | price" for menus)', ar: 'أسطر (سطر لكل بند، و"البند | السعر" للقوائم)' } };
 

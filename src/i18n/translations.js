@@ -87,7 +87,7 @@ export const translations = {
         previewText: 'Preview text', size: 'Size', weight: 'Weight', spacing: 'Spacing', asHeading: 'Heading', asBody: 'Body', showMore: 'Show more',
       },
       ls: {
-        conceptsTitle: 'Logo concepts', conceptsSub: 'Twelve directions, each built differently: symbol type, typeface, case, spacing and construction. Pick one to make it your logo.',
+        conceptsTitle: 'Logo concepts', conceptsSub: 'The directions that suit your business best, each built differently: symbol, typeface, spacing and construction. Pick one to make it your logo.',
         all: 'All', favorites: 'Favourites', compare: 'Compare', newConcepts: 'New round', noFavorites: 'Tap the heart on any concept to keep it here.',
         useThis: 'Use this logo', selected: 'Your logo', favorite: 'Favourite', addCompare: 'Add to comparison', preview: 'Preview', applied: 'Logo updated',
         refineTitle: 'Refine your logo', refineSub: 'Change the symbol, typeface, spacing, colours and layout, or describe the change you want.',
@@ -246,7 +246,7 @@ export const translations = {
         previewText: 'نص المعاينة', size: 'الحجم', weight: 'السماكة', spacing: 'التباعد', asHeading: 'عناوين', asBody: 'نصوص', showMore: 'عرض المزيد',
       },
       ls: {
-        conceptsTitle: 'مفاهيم الشعار', conceptsSub: 'اثنا عشر اتجاهًا، كل منها مبني بطريقة مختلفة: نوع الرمز والخط وحالة الحروف والتباعد والتكوين. اختر واحدًا ليصبح شعارك.',
+        conceptsTitle: 'مفاهيم الشعار', conceptsSub: 'الاتجاهات الأنسب لنشاطك، كل منها مبني بطريقة مختلفة: الرمز والخط والمسافات والتركيب. اختر واحدًا ليصبح شعارك.',
         all: 'الكل', favorites: 'المفضلة', compare: 'مقارنة', newConcepts: 'جولة جديدة', noFavorites: 'اضغط على القلب في أي مفهوم ليظهر هنا.',
         useThis: 'اعتمد هذا الشعار', selected: 'شعارك', favorite: 'مفضّل', addCompare: 'أضف للمقارنة', preview: 'معاينة', applied: 'تم تحديث الشعار',
         refineTitle: 'حسّن شعارك', refineSub: 'غيّر الرمز والخط والتباعد والألوان والتخطيط، أو صف التعديل الذي تريده.',

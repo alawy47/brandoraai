@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import ScaledFrame from '../../components/social/ScaledFrame';
-import { FlipCard, CardFront, CardBack, BoxMockup, BagMockup, ProductMockup, MockupStage, TeeMockup, CapMockup, StorefrontMockup, LetterheadMockup, WebsiteHeaderMockup, SocialProfileMockup } from '../../components/mockups/Mockups';
+import { FlipCard, CardFront, CardBack, BoxMockup, BagMockup, ProductMockup, MockupStage, TeeMockup, CapMockup, StorefrontMockup, LetterheadMockup, WebsiteHeaderMockup } from '../../components/mockups/Mockups';
 import { Background } from '../../components/brand/BrandKit';
 import { BG_STYLES } from '../../lib/backgrounds';
 import { generateMockupPhoto } from '../../services/ai';
@@ -103,20 +103,8 @@ export default function MockupsTab({ project, concept }) {
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <div>
-          <Heading title={k('igTitle')} />
-          <div className="panel overflow-hidden">
-            <div ref={ig} className="flex justify-center bg-surface p-4">
-              <div className="w-full max-w-[330px] overflow-hidden rounded-[22px] shadow-2xl ring-1 ring-black/10">
-                <ScaledFrame width={390} height={760}>
-                  <SocialProfileMockup project={project} concept={concept} tiles={BG_STYLES.slice(0, 9).map((b) => <Background key={b.id} styleId={b.id} concept={concept} name={project.input.name} w={130} h={130} style={{ aspectRatio: '1' }} />)} />
-                </ScaledFrame>
-              </div>
-            </div>
-            <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm text-soft">{k('ig')}<DownloadButtons id="igprofile" busy={busy} onPng={() => dl('igprofile', ig, 'instagram-profile', 2)} /></div>
-          </div>
-        </div>
+      {backend.edit && (
+      <section>
         <div>
           <Heading title={k('photoTitle')} sub={k('photoSub')} />
           <div className="panel p-5">
@@ -139,6 +127,7 @@ export default function MockupsTab({ project, concept }) {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

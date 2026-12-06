@@ -14,7 +14,7 @@ import { searchIcons, getIconSymbol, iconUrl } from '../../services/icons';
 import { Link } from 'react-router-dom';
 import { downloadLogo } from '../../lib/download';
 import { paletteMap } from '../../lib/brand';
-import { DIRECTIONS, findDirection, generateLogoConcepts, descriptorFor, logoForDirection } from '../../lib/logoDirections';
+import { DIRECTIONS, findDirection, generateLogoConcepts, descriptorFor, logoForDirection, rankDirections, relevantMarks } from '../../lib/logoDirections';
 import { FONT_LIBRARY, FONT_CATEGORIES, findLibraryFont, loadLibraryFont } from '../../data/fontLibrary';
 import { MARKS, isArabicText } from '../../lib/generator';
 import { Heading, DownloadButtons, useAsyncAction } from './shared';
@@ -129,6 +129,8 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
   const [options, setOptions] = useState([]); // drawn symbol options to choose from
   const [history, setHistory] = useState([]); // earlier refine requests, so "undo" and "like before" work
   const ar = lang === 'ar';
+  const [allSymbols, setAllSymbols] = useState(false);
+  const fitting = useMemo(() => relevantMarks(project), [project.input.category, project.input.personality]); // eslint-disable-line react-hooks/exhaustive-deps
   const [iconQ, setIconQ] = useState('');
   const [icons, setIcons] = useState(null); // null = not searched yet
   const [iconBusy, setIconBusy] = useState(false);
@@ -187,13 +189,14 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
           <>
             <span className={label}>{k('symbolHint')}</span>
             <div className="grid max-h-[330px] grid-cols-5 gap-2 overflow-y-auto pe-1 sm:grid-cols-6">
-              {(logo.custom ? ['custom', ...SYMBOLS] : SYMBOLS).map((m) => (
+              {[...(logo.custom ? ['custom'] : []), ...new Set([...(allSymbols ? SYMBOLS : fitting), ...(SYMBOLS.includes(logo.mark) ? [logo.mark] : [])])].map((m) => (
                 <button key={m} onClick={() => onPatch({ mark: m })} aria-pressed={logo.mark === m} title={m}
                   className={`flex aspect-square items-center justify-center rounded-xl border bg-white p-2 transition-all ${logo.mark === m ? 'border-amethyst ring-2 ring-amethyst/40' : 'border-transparent hover:border-line-2'}`}>
                   <Logo name={project.input.name} concept={concept} logo={{ ...logo, mark: m }} layout="icon" className="h-full w-full" />
                 </button>
               ))}
             </div>
+            <button onClick={() => setAllSymbols(!allSymbols)} className="mt-2 text-xs text-lilac hover:underline">{allSymbols ? (ar ? 'اعرض الرموز المناسبة فقط' : 'Show only the symbols that suit you') : (ar ? `كل الرموز (${SYMBOLS.length})` : `All symbols (${SYMBOLS.length})`)}</button>
             <div className="mt-4 rounded-xl border border-line bg-ink-2 p-3">
               <span className={label}>{ar ? 'مكتبة رموز مجانية: أكثر من ٢٠٠ ألف رمز مفتوح المصدر' : 'Free symbol library: 200,000+ open-source icons'}</span>
               <form onSubmit={searchLibrary} className="flex gap-2">
@@ -378,17 +381,19 @@ export default function LogoTab({ project, concept, ci }) {
     updateConcept(project.id, ci, { logoConcepts: fresh, logoRound: seed });
   });
 
-  const shown = concepts.filter((l) => filter === 'all' || favorites.includes(l.id));
+  const [allDirections, setAllDirections] = useState(false);
+  const order = useMemo(() => rankDirections(project), [project.input.category, project.input.personality]); // eslint-disable-line react-hooks/exhaustive-deps
+  const top6 = new Set([...order.slice(0, 6), logo.style]); // the selected logo's direction always stays visible
+  const ranked = [...concepts].sort((a, b) => order.indexOf(a.style) - order.indexOf(b.style));
+  const shown = ranked.filter((l) => (filter === 'all' ? allDirections || top6.has(l.style) : favorites.includes(l.id)));
+  const hiddenCount = ranked.filter((l) => !top6.has(l.style)).length;
   const variationsLayout = [
     { id: 'light', label: t('studio.onLight'), variant: 'primary', layout: undefined, bg: P.light },
     { id: 'dark', label: t('studio.onDark'), variant: 'inverse', layout: undefined, bg: P.dark },
-    { id: 'horizontal', label: t('studio.horizontal'), variant: 'primary', layout: 'horizontal', bg: '#FFFFFF' },
     { id: 'stacked', label: t('studio.stacked'), variant: 'primary', layout: 'stacked', bg: '#FFFFFF' },
     { id: 'icon', label: t('studio.icon'), variant: 'primary', layout: 'icon', bg: P.light },
     { id: 'brand', label: t('studio.reversed'), variant: 'onPrimary', layout: 'stacked', bg: P.primary },
     { id: 'mono', label: t('studio.mono'), variant: 'mono', layout: undefined, bg: '#FFFFFF' },
-    { id: 'wordmark', label: t('studio.wordmark'), variant: 'primary', layout: 'wordmark', bg: P.light },
-    { id: 'emblem', label: t('studio.emblem'), variant: 'primary', layout: 'emblem', bg: P.light },
   ];
   const dl = (id, format, variant, layout) => run(`${id}-${format}`, () => downloadLogo({ format, name, concept, variant, layout, descriptor }));
 
@@ -406,13 +411,22 @@ export default function LogoTab({ project, concept, ci }) {
         {shown.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line-2 p-10 text-center text-sm text-mute">{k('noFavorites')}</div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {shown.map((l) => (
-              <ConceptCard key={l.id} project={project} concept={concept} logo={l} k={k} pick={pick}
-                selected={logo.id === l.id} favorite={favorites.includes(l.id)} comparing={compare.some((x) => x.id === l.id)}
-                onUse={() => useLogo(l)} onPreview={() => setPreview(l)} onCompare={() => toggleCompare(l)} onFavorite={() => toggleFav(l.id)} />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {shown.map((l) => (
+                <ConceptCard key={l.id} project={project} concept={concept} logo={l} k={k} pick={pick}
+                  selected={logo.id === l.id} favorite={favorites.includes(l.id)} comparing={compare.some((x) => x.id === l.id)}
+                  onUse={() => useLogo(l)} onPreview={() => setPreview(l)} onCompare={() => toggleCompare(l)} onFavorite={() => toggleFav(l.id)} />
+              ))}
+            </div>
+            {filter === 'all' && hiddenCount > 0 && (
+              <div className="mt-4 flex justify-center">
+                <button onClick={() => setAllDirections(!allDirections)} className="rounded-full border border-line px-4 py-2 text-sm text-soft transition-colors hover:border-line-2 hover:text-paper">
+                  {allDirections ? (lang === 'ar' ? 'اعرض الاتجاهات الأنسب فقط' : 'Show only the best-fitting directions') : (lang === 'ar' ? `اتجاهات أخرى (${hiddenCount})` : `More directions (${hiddenCount})`)}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -455,9 +469,7 @@ export default function LogoTab({ project, concept, ci }) {
                   onUse={() => useLogo(l)} onPreview={() => setPreview(l)} onCompare={() => toggleCompare(l)} onFavorite={() => toggleFav(l.id)} />
               ))}
             </motion.div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-line-2 p-8 text-center text-sm text-mute">{k('moreEmpty')}</div>
-          )}
+          ) : null}
         </AnimatePresence>
       </section>
 

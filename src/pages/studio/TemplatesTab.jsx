@@ -17,7 +17,7 @@ import { writeTemplateCopy, generatePhoto } from '../../services/ai';
 import { useBackend } from '../../services/useBackend';
 import { useToast } from '../../components/ui/Toast';
 import { BG_STYLES, defaultBg } from '../../lib/backgrounds';
-import { Heading, DownloadButtons, useAsyncAction } from './shared';
+import { Heading, DownloadButtons, CopyButton, useAsyncAction } from './shared';
 
 const field = 'w-full rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm text-paper outline-none transition-colors focus:border-lilac/60';
 
@@ -238,6 +238,25 @@ export default function TemplatesTab({ project, concept }) {
             <TemplateCard tpl={tpl} project={project} concept={concept} state={get(tpl)} nodes={nodes} busy={busy} run={run} onEdit={() => setEditing(tpl.id)} ui={ui} />
           </div>))}
       </div>
+      {concept.social?.posts?.length > 0 && (
+        <section className="panel p-6">
+          <Heading title={ui('Captions and hashtags', 'النصوص المرافقة والوسوم')} sub={ui('Ready to paste under your posts.', 'جاهزة للصق تحت منشوراتك.')} />
+          <div className="grid gap-3 md:grid-cols-3">
+            {concept.social.posts.map((post) => (
+              <div key={post.type} className="rounded-xl border border-line bg-ink-2/60 p-4">
+                <p className="text-sm leading-relaxed text-soft" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{post.caption}</p>
+                <div className="mt-3"><CopyButton value={`${post.caption}\n\n${(concept.social.hashtags || []).join(' ')}`} label={ui('Copy with hashtags', 'نسخ مع الوسوم')} className="text-xs text-lilac" /></div>
+              </div>
+            ))}
+          </div>
+          {concept.social.hashtags?.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+              {concept.social.hashtags.map((h) => <span key={h} className="rounded-full border border-line-2 px-3 py-1 text-sm text-lilac">{h}</span>)}
+              <CopyButton value={concept.social.hashtags.join(' ')} label={ui('Copy all', 'نسخ الكل')} className="ms-auto text-xs text-soft" />
+            </div>
+          )}
+        </section>
+      )}
       {editTpl && <TemplateEditor key={editTpl.id} tpl={editTpl} project={project} concept={concept} state={get(editTpl)} setState={(s) => put(editTpl.id, s)} reset={startText} onClose={() => setEditing(null)} ui={ui} />}
     </div>
   );

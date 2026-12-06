@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import ScaledFrame from '../../components/social/ScaledFrame';
 import { Background, COVERS, CoverDesign, PROFILES, ProfileDesign, AppIconDesign, emailSignatureHtml } from '../../components/brand/BrandKit';
@@ -6,6 +6,9 @@ import Logo from '../../components/brand/Logo';
 import { useI18n } from '../../i18n/I18nContext';
 import { useProjects } from '../../store/ProjectsContext';
 import { BG_STYLES, defaultBg } from '../../lib/backgrounds';
+
+// The six strongest backgrounds come first; the more decorative ones (confetti, blueprint, a giant letter…) wait behind a button.
+const BG_ORDER = ['aurora', 'gradient', 'pattern', 'girih', 'arches', 'waves', 'rings', 'bauhaus', 'stripes', 'sunburst', 'halftone', 'split', 'monogram', 'blueprint', 'confetti'];
 import { downloadNode, downloadBackground, downloadLogo } from '../../lib/download';
 import { slugify } from '../../lib/generator';
 import { paletteMap } from '../../lib/brand';
@@ -31,7 +34,7 @@ function Exportable({ id, w, h, ratio, filename, busy, run, children, label, sub
 }
 
 export default function AssetsTab({ project, concept, ci }) {
-  const { t, pick } = useI18n();
+  const { t, pick, lang } = useI18n();
   const { updateConcept } = useProjects();
   const [busy, run] = useAsyncAction();
   const name = project.input.name;
@@ -43,6 +46,9 @@ export default function AssetsTab({ project, concept, ci }) {
   const previewLogo = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildLogoSvg({ name, concept, layout: 'icon', variant: 'onPrimary', background: P.primary }))}`;
   const signaturePreview = signature.replace(`https://${concept.card.web}/logo.png`, previewLogo);
   const k = (key) => t(`studio.kit.${key}`);
+  const [allBg, setAllBg] = useState(false);
+  const ranked = [...BG_STYLES].sort((a, b) => (a.id === current ? -1 : b.id === current ? 1 : BG_ORDER.indexOf(a.id) - BG_ORDER.indexOf(b.id)));
+  const bgList = allBg ? ranked : ranked.slice(0, 6);
 
   return (
     <div className="space-y-14">
@@ -50,7 +56,7 @@ export default function AssetsTab({ project, concept, ci }) {
       <section>
         <Heading title={k('bgTitle')} sub={k('bgSub')} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BG_STYLES.map((b) => {
+          {bgList.map((b) => {
             const active = b.id === current;
             return (
               <div key={b.id} className={`panel overflow-hidden ${active ? '!border-amethyst/70 ring-1 ring-amethyst/30' : ''}`}>
@@ -69,15 +75,20 @@ export default function AssetsTab({ project, concept, ci }) {
             );
           })}
         </div>
+        <div className="mt-4 flex justify-center">
+          <button onClick={() => setAllBg(!allBg)} className="rounded-full border border-line px-4 py-2 text-sm text-soft transition-colors hover:border-line-2 hover:text-paper">
+            {allBg ? (lang === 'ar' ? 'اعرض الأفضل فقط' : 'Show the best only') : (lang === 'ar' ? `خلفيات أخرى (${BG_STYLES.length - 6})` : `More backgrounds (${BG_STYLES.length - 6})`)}
+          </button>
+        </div>
       </section>
 
       {/* Cover images */}
       <section>
         <Heading title={k('coversTitle')} sub={k('coversSub')} />
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {COVERS.map((cv) => (
             <Exportable key={cv.id} id={`cover-${cv.id}`} w={cv.w} h={cv.h} ratio={cv.ratio} filename={`${slug}-cover-${cv.id}.png`} busy={busy} run={run}
-              label={k(cv.id)} sub={cv.out} className={cv.id === 'youtube' || cv.id === 'call' ? '' : 'lg:col-span-2'}>
+              label={k(cv.id)} sub={cv.out}>
               <CoverDesign cover={cv} styleId={current} project={project} concept={concept} />
             </Exportable>
           ))}
