@@ -170,6 +170,7 @@ The studio has a Templates tab with 40 general and category designs (social post
 
 - **Write the text for my brand** (Templates tab): the language model rewrites the starter text of the visible templates (up to 12) in the brand's voice and language, keeping prices, dates and numbers as placeholders.
 - **Symbol ideas and options** (Logo tab): the language model suggests three symbol ideas from the brief and concept; the image model draws four options at once; each traced symbol is cleaned of stray shapes outside the main cluster and centred (`server/lib/svgClean.js`). The brand name is never sent to the image model, so it does not write text into the drawing.
+- **Free symbol library** (Logo tab): search 200,000+ open-source icons through the Iconify API (no key). Only filled sets under MIT or Apache 2.0 are offered, so no credit is needed; the icon's SVG is sanitised (plain shapes only) and becomes the logo symbol everywhere, exports included.
 - **Edit memory** (Describe): the last four edits are sent with each request, so "undo", "go back" or "like before but wider" work.
 
 ## Deployment

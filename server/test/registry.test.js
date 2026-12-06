@@ -277,3 +277,14 @@ test('symbol: a variation refused by a safety filter is drawn again from the bas
   const r = await createHandlers(registry).symbol({ input: { name: 'Dar Qahwa', category: 'coffee' }, idea: 'two arches forming a coffee bean', count: 4 });
   assert.equal(r.options.length, 4);
 });
+
+test('refine keeps a custom symbol and never sends its path data to the model', async () => {
+  const { createHandlers } = await import('../core/handlers.js');
+  let prompt = '';
+  const custom = { d: 'M 1 1 L 9 9 Z '.repeat(500), viewBox: '0 0 10 10' };
+  const logo = { style: 'minimal', mark: 'custom', custom, layout: 'horizontal', font: 'Fraunces', fontAr: 'Amiri', weight: 600, case: 'asis', tracking: 0, colorway: 'primary', rationale: 'r' };
+  const registry = { run: async (task, input) => { prompt = input.prompt; return { provider: 'fake', data: { logo: { ...logo, custom: undefined, weight: 800 }, applied: ['Heavier'], note: 'n' } }; } };
+  const r = await createHandlers(registry).refine({ input: { name: 'Dar Qahwa' }, logo, request: 'bolder', history: [{ request: 'x', applied: [], before: logo }] });
+  assert.deepEqual(r.patch, { weight: 800 });
+  assert.ok(!prompt.includes('M 1 1 L 9 9'), 'path data is not in the prompt');
+});

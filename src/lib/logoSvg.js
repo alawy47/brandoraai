@@ -61,7 +61,8 @@ export function markSvg(mark, c, ch, family, weight, custom) {
   const uid = `m${++idCounter}`;
   switch (mark) {
     case 'custom': {
-      // An AI-drawn symbol, vectorised to one path and fitted into the 100×100 mark box.
+      // An AI-drawn symbol (one traced path) or an open-source icon (sanitised SVG shapes), fitted into the 100×100 mark box.
+      if (custom?.body) return `<svg x="2" y="2" width="96" height="96" viewBox="${esc(custom.viewBox)}" preserveAspectRatio="xMidYMid meet" color="${c.fill}"><g fill="currentColor">${custom.body}</g></svg>`;
       if (!custom?.d) return `<circle cx="50" cy="50" r="48" fill="${c.fill}"/>`;
       return `<svg x="2" y="2" width="96" height="96" viewBox="${esc(custom.viewBox)}" preserveAspectRatio="xMidYMid meet"><path d="${esc(custom.d)}" fill="${c.fill}" fill-rule="evenodd"/></svg>`;
     }

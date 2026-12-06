@@ -50,11 +50,13 @@ export function createHandlers(registry) {
     },
     async refine({ input, logo, request, history = [] }) {
       if (!input?.name || !logo || !request?.trim()) throw new InputError('Send the brief, the logo and what to change.');
-      const past = (Array.isArray(history) ? history : []).slice(-4).map((h) => ({ request: String(h?.request || '').slice(0, 300), applied: (h?.applied || []).slice(0, 8).map((a) => String(a).slice(0, 120)), before: h?.before && typeof h.before === 'object' ? h.before : {} }));
-      const out = await registry.run('text', { system: SYSTEM, prompt: refinePrompt(input, logo, request.slice(0, 500), past), schema: LogoPatch, maxTokens: 3000, effort: 'low' });
+      // The symbol's path data can be thousands of characters and says nothing the model can use, so it stays out of the prompt.
+      const plain = ({ custom, id, ...rest } = {}) => rest;
+      const past = (Array.isArray(history) ? history : []).slice(-4).map((h) => ({ request: String(h?.request || '').slice(0, 300), applied: (h?.applied || []).slice(0, 8).map((a) => String(a).slice(0, 120)), before: h?.before && typeof h.before === 'object' ? plain(h.before) : {} }));
+      const out = await registry.run('text', { system: SYSTEM, prompt: refinePrompt(input, plain(logo), request.slice(0, 500), past), schema: LogoPatch, maxTokens: 3000, effort: 'low' });
       // The model returns the whole updated logo (it skips fields in partial patches); send only what changed.
       const next = normalizeLogo(out.data.logo, false, logo);
-      const patch = Object.fromEntries(Object.entries(next).filter(([key, v]) => key !== 'id' && v !== logo[key]));
+      const patch = Object.fromEntries(Object.entries(next).filter(([key, v]) => key !== 'id' && key !== 'custom' && v !== logo[key]));
       return { patch, applied: out.data.applied, note: out.data.note, provider: out.provider };
     },
     /** Image model draws flat symbols (up to 4 options), each vectorised into one SVG path and cleaned of stray bits. */

@@ -26,7 +26,7 @@ function TemplateCard({ tpl, project, concept, state, setState, nodes, busy, run
   const slug = slugify(project.input.name);
   const set = (key, v) => setState({ ...state, text: { ...state.text, [key]: v } });
   return (
-    <div className="panel overflow-hidden">
+    <div className="panel overflow-hidden transition-[transform,border-color] duration-200 ease-out [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:border-line-2">
       <div className="relative">
         <ScaledFrame ref={(el) => { ref.current = el; if (el) nodes.current.set(tpl.id, { el, tpl }); }} width={tpl.w} height={tpl.h}>
           <Template id={tpl.id} project={project} concept={concept} text={state.text} bg={state.bg} />

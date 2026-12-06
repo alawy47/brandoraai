@@ -60,7 +60,9 @@ const clamp = (n, lo, hi, d) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, 
 export function normalizeLogo(l = {}, partial = false, fallback = {}) {
   const out = { ...l };
   const fix = (k, find) => { if (k in l || !partial) out[k] = find(l[k]) ?? find(fallback[k]) ?? DEFAULTS[k]; };
-  fix('style', findStyle); fix('mark', findMark); fix('layout', findLayout); fix('font', findLatin); fix('fontAr', findArabic);
+  fix('style', findStyle);
+  // 'custom' (an AI-drawn or library symbol) is only valid when the logo already has one.
+  fix('mark', (v) => findMark(v) ?? (v === 'custom' && (l.custom || fallback.custom || fallback.mark === 'custom') ? 'custom' : undefined)); fix('layout', findLayout); fix('font', findLatin); fix('fontAr', findArabic);
   if ('weight' in l || !partial) out.weight = Math.round(clamp(Number(l.weight), 100, 900, 600) / 100) * 100;
   if ('tracking' in l || !partial) out.tracking = clamp(Number(l.tracking), -0.05, 0.45, 0);
   if ('case' in l || !partial) out.case = ['asis', 'upper', 'lower'].includes(l.case) ? l.case : 'asis';

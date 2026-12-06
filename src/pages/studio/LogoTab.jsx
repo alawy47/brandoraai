@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Columns2, Heart, Lightbulb, Maximize2, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
+import { Check, Columns2, Heart, Lightbulb, Maximize2, RefreshCw, Search, Sparkles, Wand2 } from 'lucide-react';
 import Logo from '../../components/brand/Logo';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -10,6 +10,7 @@ import { useProjects } from '../../store/ProjectsContext';
 import { useToast } from '../../components/ui/Toast';
 import { refineLogo, generateDirectionLogos, generateCustomSymbol, suggestSymbolIdeas } from '../../services/ai';
 import { useBackend } from '../../services/useBackend';
+import { searchIcons, getIconSymbol, iconUrl } from '../../services/icons';
 import { Link } from 'react-router-dom';
 import { downloadLogo } from '../../lib/download';
 import { paletteMap } from '../../lib/brand';
@@ -128,6 +129,18 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
   const [options, setOptions] = useState([]); // drawn symbol options to choose from
   const [history, setHistory] = useState([]); // earlier refine requests, so "undo" and "like before" work
   const ar = lang === 'ar';
+  const [iconQ, setIconQ] = useState('');
+  const [icons, setIcons] = useState(null); // null = not searched yet
+  const [iconBusy, setIconBusy] = useState(false);
+  const searchLibrary = async (e) => {
+    e?.preventDefault();
+    if (!iconQ.trim()) return;
+    setIconBusy(true);
+    try { setIcons(await searchIcons(iconQ.trim())); } catch (err) { toast(err.message, 'error'); } finally { setIconBusy(false); }
+  };
+  const pickIcon = async (id) => {
+    try { onPatch({ mark: 'custom', custom: await getIconSymbol(id) }); } catch (err) { toast(err.message, 'error'); }
+  };
   const suggest = async () => {
     setIdeasBusy(true);
     try { setIdeas(await suggestSymbolIdeas({ project, concept })); } catch (e) { toast(e.message, 'error'); } finally { setIdeasBusy(false); }
@@ -158,7 +171,7 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
       const r = await refineLogo({ project, logo, request, lang, history });
       if (Object.keys(r.patch || {}).length) onPatch(r.patch);
       setResult(r);
-      if (r.source === 'ai') setHistory((h) => [...h, { request, applied: r.applied, before: logo }].slice(-4));
+      if (r.source === 'ai') setHistory((h) => [...h, { request, applied: r.applied, before: (({ custom, ...rest }) => rest)(logo) }].slice(-4));
     } catch (e) {
       toast(e.message, 'error');
     } finally { setBusy(false); }
@@ -180,6 +193,24 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
                   <Logo name={project.input.name} concept={concept} logo={{ ...logo, mark: m }} layout="icon" className="h-full w-full" />
                 </button>
               ))}
+            </div>
+            <div className="mt-4 rounded-xl border border-line bg-ink-2 p-3">
+              <span className={label}>{ar ? 'مكتبة رموز مجانية: أكثر من ٢٠٠ ألف رمز مفتوح المصدر' : 'Free symbol library: 200,000+ open-source icons'}</span>
+              <form onSubmit={searchLibrary} className="flex gap-2">
+                <input className="field !py-2 text-sm" dir="ltr" value={iconQ} onChange={(e) => setIconQ(e.target.value)} placeholder={ar ? 'ابحث بالإنجليزي: coffee, camel, star' : 'Search: coffee, camel, star…'} />
+                <Button size="sm" variant="outline" type="submit" loading={iconBusy} disabled={!iconQ.trim()}>{!iconBusy && <Search className="h-4 w-4" />}{ar ? 'ابحث' : 'Search'}</Button>
+              </form>
+              {icons && (icons.length ? (
+                <div className="mt-2.5 grid max-h-[176px] grid-cols-8 gap-1.5 overflow-y-auto pe-1">
+                  {icons.map((id) => (
+                    <button key={id} onClick={() => pickIcon(id)} title={id} aria-pressed={logo.custom?.source === id}
+                      className={`flex aspect-square items-center justify-center rounded-lg border bg-white p-1.5 transition-transform duration-150 active:scale-95 ${logo.custom?.source === id ? 'border-amethyst ring-2 ring-amethyst/40' : 'border-transparent hover:border-line-2'}`}>
+                      <img src={iconUrl(id)} alt="" loading="lazy" className="h-full w-full" />
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="mt-2 text-xs text-mute">{ar ? 'ما لقينا نتائج. جرّب كلمة إنجليزية ثانية.' : 'No icons found. Try another English word.'}</p>)}
+              {logo.custom?.license && <p className="mt-2 text-[11px] text-mute">{ar ? 'الرمز من' : 'Symbol from'} {logo.custom.license}. {ar ? 'مسموح للاستخدام التجاري بدون ذكر المصدر.' : 'Free for commercial use, no credit needed.'}</p>}
             </div>
             <div className="mt-4 rounded-xl border border-line bg-ink-2 p-3">
               <span className={label}>{k('aiSymbol')}</span>
@@ -207,7 +238,7 @@ function RefinePanel({ project, concept, logo, onPatch, k, pick, lang }) {
                           const on = logo.mark === 'custom' && logo.custom?.d === o.d;
                           return (
                             <button key={i} onClick={() => onPatch({ mark: 'custom', custom: o })} aria-pressed={on}
-                              className={`flex aspect-square items-center justify-center rounded-xl border bg-white p-2 ${on ? 'border-amethyst ring-2 ring-amethyst/40' : 'border-transparent hover:border-line-2'}`}>
+                              className={`flex aspect-square items-center justify-center rounded-xl border bg-white p-2 transition-transform duration-150 active:scale-95 ${on ? 'border-amethyst ring-2 ring-amethyst/40' : 'border-transparent hover:border-line-2'}`}>
                               <Logo name={project.input.name} concept={concept} logo={{ ...logo, mark: 'custom', custom: o }} layout="icon" className="h-full w-full" />
                             </button>
                           );
