@@ -6,3 +6,6 @@ dist
 server/node_modules
 server/.env
 release/
+!.env.cloudflare
+.dev.vars
+.wrangler/

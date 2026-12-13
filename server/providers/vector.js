@@ -1,6 +1,5 @@
 // Vectorisation: Vectorizer.AI (hosted, highest quality) when credentials exist, and Potrace
 // (local, free, single colour) which always works. Both return clean SVG path data.
-import potrace from 'potrace';
 import { ProviderError } from '../core/http.js';
 
 function pathFromSvg(svg) {
@@ -16,7 +15,9 @@ export function potraceProvider() {
   return {
     id: 'potrace', label: 'Potrace (local)', configured: true, models: { vector: 'potrace' },
     tasks: {
-      vector({ b64, threshold = 140 }) {
+      async vector({ b64, threshold = 140 }) {
+        // Loaded on first use: its image library starts timers when loaded, which Cloudflare Workers forbid at startup.
+        const { default: potrace } = await import('potrace');
         return new Promise((resolve, reject) => {
           potrace.trace(Buffer.from(b64, 'base64'), { threshold, turdSize: 8, optTolerance: 0.3, color: '#000000' }, (err, svg) => {
             if (err) return reject(new ProviderError(`potrace: ${err.message}`, { status: 422 }));

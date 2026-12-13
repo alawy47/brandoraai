@@ -204,6 +204,32 @@ Steps:
 
 `VITE_API_URL=/` is set in `netlify.toml`. It means "the API is on this site" and is not a secret. The app asks `/api/providers/status` at start, so features switch on by what is configured: text keys enable AI briefs, concepts and edits; an image key enables AI symbols; an image-editing key enables photo mockups.
 
+### Everything on Cloudflare (free)
+
+One Cloudflare Worker serves the website and the API, on the Workers Free plan. Config: `wrangler.jsonc`, code: `cloudflare/worker.js`.
+
+- The built site (`dist/`) is served as static assets; any path that is not a file returns the app (single-page routing).
+- `/api/*` runs the same API code as the Netlify version.
+- Each AI job runs in a Durable Object alarm (up to 15 minutes), so 20 to 60 second generations finish after the request returns. Jobs, usage and rate limits are kept in Durable Object storage (the SQLite kind, which the free plan includes).
+- Potrace's image library uses `eval`, which Workers forbid, so `cloudflare/jimp-shim.cjs` decodes PNG and JPEG in its place and scales images to 512 px before tracing.
+
+Steps (from your computer, in the project folder):
+
+1. Make a free account at dash.cloudflare.com.
+2. `npm install`, then `npx wrangler login` (opens the browser once).
+3. Add the keys as secrets, one command each. Paste the key when asked:
+   `npx wrangler secret put ANTHROPIC_API_KEY`
+   `npx wrangler secret put GEMINI_API_KEY`
+   Optional: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (free FLUX images), `VECTORIZER_API_ID`/`VECTORIZER_API_SECRET`, `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`. Non-secret settings such as `TEXT_PROVIDERS` go in `vars` in `wrangler.jsonc`.
+4. `npm run cf:deploy`. It builds the site with `VITE_API_URL=/` (from `.env.cloudflare`) and uploads it. The site is at `https://brandora.<your-subdomain>.workers.dev`.
+5. Open `/settings`. It should say Connected and list the providers with keys.
+
+Or connect the GitHub repository in Cloudflare (Workers & Pages → Create → Import a repository); the deploy command is `npx wrangler deploy` and it reads `wrangler.jsonc`. Add the keys under the Worker's Settings → Variables and Secrets as type Secret.
+
+To try it locally in Cloudflare's runtime: put the keys in a `.dev.vars` file (same format as `.env`, not committed) and run `npm run cf:dev`.
+
+Free plan limits to know: 100,000 requests a day, and a small CPU time allowance per request (time spent waiting for the AI does not count). Text, images and photo mockups use little CPU. Potrace tracing of a symbol uses more and may be stopped on the free plan; the job then fails with "Try again" instead of hanging. If that happens often, set the Vectorizer.AI keys, or move to Workers Paid ($5 a month), which raises the CPU limit.
+
 ### Frontend on Netlify, API elsewhere
 
 Deploy the frontend as above but set `VITE_API_URL` to the API address (no trailing slash) and `CORS_ORIGIN` on the API to your site address. The `server` folder runs on any Node 20+ host (Render, Railway, Fly.io, Cloud Run); its jobs, cache and rate limit are in memory, so use one instance or back them with Redis.
@@ -218,6 +244,7 @@ The tests cover fallback, retry with backoff, rate-limit cooldown, caching and i
 
 ## Known limits
 
+- The Cloudflare Worker has run in Wrangler's local runtime (workerd) with stubbed AI providers, including a brand job and a symbol job traced with Potrace, but not on Cloudflare's network yet.
 - The Netlify Functions run in this repository's tests and a Netlify-like harness, and the function bundles build with esbuild, but they have not run on Netlify itself yet. Check `/settings` and one generation after your first deploy.
 - The live provider calls have been tested against stubs, not the real OpenAI, Gemini or Anthropic APIs, and the Supabase sync has not been run against a real project. Run one generation, one image request and one sign-in with real credentials before launch.
 - Default model names change over time; set the `*_MODEL` variables to the models on your accounts.

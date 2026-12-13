@@ -79,7 +79,7 @@ export async function handleApi(req, deps) {
         providers: registry.status(),
         routing: Object.fromEntries(Object.keys(registry.order).map((t) => [t, registry.available(t)])),
         usage: events.summary(), recent: events.recent(15), cache: { entries: 0, hits: 0, misses: 0, shared: 0 },
-        jobs: await jobStats(stores), host: 'netlify', auth: authEnabled(env),
+        jobs: await jobStats(stores), host: deps.host || 'netlify', auth: authEnabled(env),
       });
     }
 

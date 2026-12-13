@@ -1,0 +1,31 @@
+// Cloudflare Workers config: the website and the AI API on one free Worker.
+// Deploy: npm run cf:deploy   (secrets: npx wrangler secret put ANTHROPIC_API_KEY, etc.)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "brandora",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Potrace's image library uses eval, which Workers forbid; this small decoder takes its place.
+  "alias": { "jimp": "./cloudflare/jimp-shim.cjs" },
+  "build": { "command": "npm run build:cf" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "STORE", "class_name": "KVStore" },
+      { "name": "JOBS", "class_name": "JobRunner" }
+    ]
+  },
+  // SQLite-backed Durable Objects are the kind the free plan allows.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["KVStore", "JobRunner"] }],
+  "vars": {
+    // Vectorizer.AI when its keys are set, otherwise Potrace (free, runs inside the Worker).
+    "VECTOR_PROVIDERS": "vectorizer,potrace"
+  },
+  "observability": { "enabled": true }
+}
