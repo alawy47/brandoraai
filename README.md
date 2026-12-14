@@ -182,7 +182,7 @@ Needs Node.js 22 or newer. In the project folder:
 npm run go
 ```
 
-This installs every library (website and API) and starts both; open http://localhost:5173. Without keys the studio runs in sample mode. For the AI, copy `server/.env.example` to `server/.env` and fill in the keys, and set `VITE_API_URL=http://localhost:8787` in a root `.env`. Next time, `npm run all` starts both without reinstalling. Ctrl+C stops everything.
+This installs every library (website and API) and starts both; open http://localhost:5173. On Windows you can instead double-click `start-windows.bat`, which does the same and opens the browser. Without keys the studio runs in sample mode. For the AI, copy `server/.env.example` to `server/.env` and fill in the keys, and set `VITE_API_URL=http://localhost:8787` in a root `.env`. Next time, `npm run all` starts both without reinstalling. Ctrl+C stops everything.
 
 ## Deployment
 
